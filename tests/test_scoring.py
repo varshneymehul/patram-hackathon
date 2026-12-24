@@ -1,7 +1,7 @@
 import pytest
 
 from billreader.schema import Bill, Row
-from billreader.scoring import score_bill, summarise, wilson
+from billreader.scoring import score_bill, score_gst, summarise, wilson
 
 PUBLIC = {"id": "b", "required": [{"brand": "Azicip 500", "qty": 20, "pack": 3, "amounts": [744.0, 833.28]}], "optional": ["Megaheal cream"]}
 EXTRA = {"lines": [{"batch": ["O71"], "expiry": "06/24", "mrp": 71.33}]}
@@ -50,3 +50,11 @@ def test_unlabelled_field_is_not_scored():
 def test_wilson():
     lo, hi = wilson(81, 125)
     assert lo == pytest.approx(0.561, abs=0.002) and hi == pytest.approx(0.726, abs=0.002)
+
+
+def test_gst_invoice():
+    gold = {"id": "g", "invoice_no": "INV/39", "items": [{"name": "Ball Pen (Box of 50)", "qty": 4.0, "rate": 346.0, "gst": 18.0, "amounts": [1384.0]}]}
+    good = Row(name="Ball Pen (Box of 50)", qty=4.0, rate=346.0, gst=18.0, amount=1384.0)
+    s = score_gst(gold, Bill(invoice_no="INV/39", rows=[good, Row(name="Zebra crossing")]))
+    assert s["invoice_no"] and all(s["lines"][0].values()) and s["invented"] == 1
+    assert not any(score_gst(gold, Bill())["lines"][0].values())

@@ -103,3 +103,17 @@ def summarise(scored: list[dict]) -> dict:
             "flagged": sum(ln["flagged"] for ln in lines),
             "flagged_but_right": sum(ln["right"] and ln["flagged"] for ln in lines),
             "missed": sum(not ln["found"] for ln in lines), "invented": sum(len(b["invented"]) for b in scored)}
+
+
+def score_gst(gold: dict, bill: Bill) -> dict:
+    """Synthetic GST invoices: ordinary goods and services, so there is no batch, expiry or MRP."""
+    hits = match_rows([{"brand": i["name"]} for i in gold["items"]], [r.name for r in bill.rows])
+    lines = []
+    for item, hit in zip(gold["items"], hits):
+        row = None if hit is None else bill.rows[hit]
+        lines.append({"name": row is not None, "qty": row is not None and row.qty == item["qty"],
+                      "rate": row is not None and row.rate is not None and abs(row.rate - item["rate"]) < 0.006,
+                      "gst": row is not None and row.gst is not None and row.gst in (item["gst"], item["gst"] / 2),
+                      "amount": row is not None and amount_ok(item["amounts"], row.amount)})
+    return {"invoice_no": _plain(bill.invoice_no) == _plain(gold["invoice_no"]), "lines": lines,
+            "invented": len(bill.rows) - sum(h is not None for h in hits)}

@@ -13,7 +13,7 @@ from billreader.backends.base import Output, make_backend
 from billreader.baseline import read_text
 from billreader.checks import DEFAULT_MIN_CONFIDENCE, check_bill
 from billreader.reader import bill_from_output, read_bill
-from billreader.scoring import score_bill, summarise, wilson
+from billreader.scoring import score_bill, score_gst, summarise, wilson
 
 ROOT = Path(__file__).resolve().parent
 PREDICTIONS = ROOT / "eval" / "predictions"
@@ -80,20 +80,36 @@ def report(folder: str, split: str, min_confidence: float) -> None:
         print(f"  lines flagged for a person         {pct(s['flagged'], s['lines'])}, of which {s['flagged_but_right']} were right")
 
 
+def report_gst(folder: str, split: str, min_confidence: float) -> None:
+    gold = {r["id"]: r for r in jsonl(LABELS / "public_gst.jsonl")}
+    if folder == "baseline-ocr-rules":
+        return  # this dataset ships no OCR text for the rules to read
+    bills = load_bills(folder, split, min_confidence)
+    scored = [score_gst(gold[i], bills[i]) for i in gold if i in bills]
+    if not scored:
+        return
+    lines = [ln for s in scored for ln in s["lines"]]
+    print(f"\n=== {folder} on synthetic GST invoices: {len(scored)} of {len(gold)}")
+    print(f"  invoice number {pct(sum(s['invoice_no'] for s in scored), len(scored))}")
+    for f in ("name", "qty", "rate", "gst", "amount"):
+        print(f"  {f:7} {pct(sum(ln[f] for ln in lines), len(lines))}")
+    print(f"  lines invented {sum(s['invented'] for s in scored)}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", metavar="BACKEND", help="mlx, hf, hf-4bit, hf-8bit or api")
     ap.add_argument("--model")
-    ap.add_argument("--split", choices=["dev", "holdout", "blind"])
+    ap.add_argument("--split", choices=["dev", "holdout", "blind", "gst"])
     ap.add_argument("--limit", type=int)
     ap.add_argument("--min-confidence", type=float, default=DEFAULT_MIN_CONFIDENCE)
     args = ap.parse_args()
     if args.run:
         run(args.run, args.split or "dev", args.model, args.limit)
     folders = ["baseline-ocr-rules"] + sorted(p.name for p in PREDICTIONS.iterdir() if p.is_dir())
-    for split in [args.split] if args.split else ["blind", "holdout", "dev"]:
+    for split in [args.split] if args.split else ["blind", "holdout", "dev", "gst"]:
         for folder in folders:
-            report(folder, split, args.min_confidence)
+            (report_gst if split == "gst" else report)(folder, split, args.min_confidence)
 
 
 if __name__ == "__main__":
