@@ -18,7 +18,7 @@ class APIBackend:
         self.url = os.environ.get("PATRAM_URL", "http://localhost:8000").rstrip("/")
         self.name = "api"
 
-    def generate(self, image, prompt: str, max_tokens: int = 1536) -> Output:
+    def generate(self, image, prompt: str, max_tokens: int = 3072) -> Output:
         buf = io.BytesIO()
         image.save(buf, "PNG")
         data = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()

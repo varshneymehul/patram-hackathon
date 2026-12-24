@@ -6,13 +6,14 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
 from billreader.backends.base import Output, make_backend
 from billreader.baseline import read_text
 from billreader.checks import DEFAULT_MIN_CONFIDENCE, check_bill
-from billreader.reader import bill_from_output, read_bill
+from billreader.reader import PROMPT, bill_from_output, read_bill
 from billreader.scoring import score_bill, score_gst, summarise, wilson
 
 ROOT = Path(__file__).resolve().parent
@@ -33,7 +34,7 @@ def run(backend_name: str, split: str, model: str | None, limit: int | None) -> 
     todo = [r["id"] for r in jsonl(LABELS / f"public_{split}.jsonl") if r["id"] not in done][:limit]
     for n, bill_id in enumerate(todo, 1):
         bill, out = read_bill(ROOT / "data" / "bills" / split / f"{bill_id}.jpg", backend)
-        record = {"id": bill_id, "text": out.text, "seconds": round(out.seconds, 2),
+        record = {"id": bill_id, "prompt": hashlib.sha256(PROMPT.encode()).hexdigest()[:12], "text": out.text, "seconds": round(out.seconds, 2),
                   "first_token_seconds": out.first_token_seconds and round(out.first_token_seconds, 2),
                   "prompt_tokens": out.prompt_tokens, "output_tokens": out.output_tokens,
                   "token_probs": [[at, round(p, 4)] for at, p in out.token_probs]}

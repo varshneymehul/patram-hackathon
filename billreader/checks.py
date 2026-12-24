@@ -7,6 +7,7 @@ from .schema import Bill, Row
 
 GST_RATES = {0, 2.5, 5, 6, 9, 12, 14, 18, 28, 40}  # whole rates, and CGST/SGST halves as some bills print them
 MAX_SHELF_YEARS = 6
+_LABELS = {"name": "medicine", "batch": "batch", "expiry": "expiry", "qty": "quantity", "mrp": "MRP", "amount": "amount"}
 # Chosen on the dev bills only; see docs/writeup.md.
 DEFAULT_MIN_CONFIDENCE = 0.5
 
@@ -31,7 +32,7 @@ def _year_month(date_text: str) -> tuple[int, int] | None:
     return parse_expiry(f"{m[1]}/{m[2]}")
 
 
-def _row_reasons(row: Row, bill_month, min_confidence: float) -> list[str]:
+def _row_reasons(row: Row, bill_month) -> list[str]:
     out = []
     if not row.name:
         out.append("Medicine name is missing.")
@@ -47,14 +48,15 @@ def _row_reasons(row: Row, bill_month, min_confidence: float) -> list[str]:
     for value, label in ((row.qty, "Quantity"), (row.mrp, "MRP"), (row.rate, "Rate"), (row.amount, "Amount")):
         if value is None:
             out.append(f"{label} is missing or not a number.")
-    if None not in (row.qty, row.rate, row.amount) and not any(_close(row.amount, v) for v in _possible_amounts(row)):
+    printed = row.amounts or [row.amount]
+    if None not in (row.qty, row.rate, row.amount) and not any(_close(a, v) for a in printed for v in _possible_amounts(row)):
         out.append(f"Quantity {row.qty:g} x rate {row.rate:g} does not match amount {row.amount:g}.")
     if row.mrp is not None and row.rate is not None and row.rate > row.mrp:
         out.append("Rate is higher than MRP.")
     if row.gst is not None and row.gst not in GST_RATES:
         out.append(f"GST {row.gst:g}% is not a usual rate.")
-    if row.confidence is not None and row.confidence < min_confidence:
-        out.append("Patram was unsure about a character in this row.")
+    if row.unsure:
+        out.append("Patram was unsure about: " + ", ".join(_LABELS[k] for k in row.unsure) + ".")
     return out
 
 
@@ -67,10 +69,10 @@ def _total_explained(bill: Bill) -> bool:
     return any(abs(bill.total - v) <= max(1.5, 0.01 * v) for v in (plain, taxed, taxed_twice))
 
 
-def check_bill(bill: Bill, min_confidence: float = DEFAULT_MIN_CONFIDENCE) -> Bill:
+def check_bill(bill: Bill) -> Bill:
     month = _year_month(bill.date_text)
     for row in bill.rows:
-        row.reasons = _row_reasons(row, month, min_confidence)
+        row.reasons = _row_reasons(row, month)
         row.status = "CHECK" if row.reasons else "OK"
     bill.warnings = []
     if bill.truncated:

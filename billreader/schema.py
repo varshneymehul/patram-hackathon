@@ -19,14 +19,16 @@ class Row:
     discount: float | None = None
     gst: float | None = None
     amount: float | None = None
-    confidence: float | None = None  # lowest token probability in the row
+    amounts: list[float] = field(default_factory=list)  # every amount printed on the line: gross, taxable, net
+    confidence: float | None = None  # lowest token probability over the cells below
+    unsure: list[str] = field(default_factory=list)  # cells whose probability is under the cut-off
     status: str = "OK"
     reasons: list[str] = field(default_factory=list)
-    span: tuple[int, int] = (0, 0)
+    spans: dict[str, tuple[int, int]] = field(default_factory=dict)  # cell -> place in the raw answer
 
     def as_dict(self) -> dict:
         d = asdict(self)
-        d.pop("span")
+        d.pop("spans")
         d["expiry"] = "" if self.expiry is None else f"{self.expiry[1]:02d}/{self.expiry[0]}"
         return d
 

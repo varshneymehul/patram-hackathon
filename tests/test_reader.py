@@ -1,5 +1,3 @@
-import json
-
 import pytest
 from PIL import Image
 
@@ -8,12 +6,14 @@ from billreader.export import to_csv
 from billreader.images import BadImage, crop_black_bars, crop_blank_margins, load_image
 from billreader.reader import bill_from_output, read_bill
 
-ITEM = dict(name="AZI 500", pack="1*3", batch="O71", expiry="6/24", qty="20", mrp="71.33", rate="37.20", gst="12", amount="744.00")
+def answer(qty="20"):
+    return ("Date: 02-10-2021\n\n| Product | Batch | Exp | Qty | MRP | Rate | GST% | Amount |\n|---|---|---|---|---|---|---|---|\n"
+            f"| AZI 500 | O71 | 6/24 | {qty} | 71.33 | 37.20 | 12 | 744.00 |\n")
 
 
 class Fake:
-    def __init__(self, item):
-        self.text = json.dumps({"date": "02-10-2021", "items": [item]})
+    def __init__(self, text):
+        self.text = text
 
     def generate(self, image, prompt, max_tokens=0):
         self.size = image.size
@@ -31,7 +31,7 @@ def photo(tmp_path):
 
 
 def test_photo_to_flagged_rows(photo):
-    bill, _ = read_bill(photo, Fake({**ITEM, "qty": "26"}))
+    bill, _ = read_bill(photo, Fake(answer(qty="26")))
     assert bill.rows[0].status == "CHECK"
 
 
@@ -54,13 +54,14 @@ def test_unreadable_file_has_a_clear_error(tmp_path):
         load_image(tmp_path / "x.jpg")
 
 
-def test_confidence_comes_from_tokens_inside_the_row():
-    text = '{"items":[' + json.dumps(ITEM) + '],"total":null}'
-    start, end = text.index('{"name"'), text.index('],"total"')
-    ok = Output(text, 1, token_probs=[(start, 0.1), (start + 5, 0.9), (end, 0.95), (len(text), 0.1)])
-    assert bill_from_output(ok, 0.5).rows[0].status == "OK"
-    low = Output(text, 1, token_probs=[(start + 5, 0.3), (end, 0.95)])
-    assert bill_from_output(low, 0.5).rows[0].status == "CHECK"
+def test_doubt_inside_a_cell_flags_that_cell():
+    text = answer()
+    at = text.index("O71")
+    probs = lambda p: [(text.index("AZI"), 0.1), (at, 0.9), (at + 3, p), (text.index("6/24"), 0.1), (len(text), 0.95)]
+    assert bill_from_output(Output(text, 1, token_probs=probs(0.9)), 0.5).rows[0].unsure == []
+    row = bill_from_output(Output(text, 1, token_probs=probs(0.3)), 0.5).rows[0]
+    assert row.unsure == ["batch"] and row.status == "CHECK"
+    assert bill_from_output(Output(text, 1), 0.5).rows[0].status == "OK"  # backend gives no probabilities
 
 
 def test_csv_neutralises_formulas():

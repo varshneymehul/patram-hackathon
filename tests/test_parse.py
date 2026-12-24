@@ -1,42 +1,63 @@
-from billreader.parse import parse_bill, parse_expiry, parse_pack, parse_number
+from billreader.parse import map_headers, parse_bill, parse_expiry, parse_gst, parse_number, parse_pack, split_qty
 
-GOOD = '{"supplier":"Anon Pharma","invoice_no":"17","date":"02-10-2021","items":[' \
-       '{"name":"AZI 500","pack":"1*3","batch":"O71","expiry":"6/24","qty":"20","free":"0","mrp":"71.33","rate":"37.20","discount":"0","gst":"12","amount":"744.00"},' \
-       '{"name":"GRIS 250","pack":"1*10","batch":"G14","expiry":"1/23","qty":"150","free":"0","mrp":"60","rate":"27.00","discount":"0","gst":"12","amount":"4,050.00"}],"total":"5369.00"}'
+GOOD = """Supplier: Anon Pharma
+Invoice no: 17
+Date: 02-10-2021
+Total: 5369.00
 
-
-def test_plain_and_fenced_json_parse_the_same():
-    a, b = parse_bill(GOOD), parse_bill("Here you go:\n```json\n" + GOOD + "\n```")
-    assert [r.name for r in a.rows] == [r.name for r in b.rows] == ["AZI 500", "GRIS 250"]
-    assert a.rows[1].amount == 4050.0
-    assert a.total == 5369.0 and a.invoice_no == "17" and not a.truncated
-
-
-def test_truncated_json_keeps_complete_rows_and_says_so():
-    bill = parse_bill(GOOD[: GOOD.index('"batch":"G14"') + 5])
-    assert [r.name for r in bill.rows] == ["AZI 500"]
-    assert bill.truncated
+| Qty. | Disc | Product | HSN | Pack | Exp. | BatchNo. | MRP | Rate | Amount | Taxable | GST% | GST Amt. | Net Amt. |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20 | 4 | AZI 500 | 3004 | 1*3 | 6/24 | O71 | 71.33 | 37.2000 | 744.00 | 744.00 | 12 | 89.28 | 833.28 |
+| 150 | | GRIS 250 | 3004 | 1*10 | 1/23 | G14 | 60.00 | 27.0000 | 4,050.00 | 4050.00 | 12 | 486.00 | 4536.00 |
+"""
 
 
-def test_bare_array_is_accepted():
-    bill = parse_bill('[{"name":"X","qty":2}]')
-    assert bill.rows[0].qty == 2 and not bill.truncated
+def test_header_lines_and_columns():
+    b = parse_bill(GOOD)
+    assert (b.supplier, b.invoice_no, b.date_text, b.total, b.truncated) == ("Anon Pharma", "17", "02-10-2021", 5369.0, False)
+    r = b.rows[0]
+    assert (r.name, r.batch, r.expiry, r.qty, r.free, r.pack, r.mrp, r.rate, r.gst) == ("AZI 500", "O71", (2024, 6), 20, 4, 3, 71.33, 37.2, 12)
+    assert r.amounts == [744.0, 744.0, 833.28] and r.amount == 833.28
+    assert b.rows[1].free is None and b.rows[1].amounts[0] == 4050.0
 
 
-def test_text_without_json_gives_no_rows():
-    bill = parse_bill("I don't know.")
-    assert bill.rows == [] and bill.truncated
+def test_cut_off_answer_keeps_complete_rows_and_says_so():
+    b = parse_bill(GOOD[: GOOD.index("G14")])
+    assert [r.name for r in b.rows] == ["AZI 500"] and b.truncated
 
 
-def test_row_spans_point_at_the_row_text():
-    bill = parse_bill(GOOD)
-    s, e = bill.rows[1].span
-    assert GOOD[s:e].startswith('{"name":"GRIS 250"') and GOOD[s:e].endswith("}")
+def test_no_table_gives_no_rows():
+    b = parse_bill("I don't know.")
+    assert b.rows == [] and b.truncated
 
 
-def test_null_words_become_blank():
-    row = parse_bill('{"items":[{"name":"X","batch":"N/A","expiry":null,"qty":"-"}]}').rows[0]
-    assert row.batch == "" and row.expiry is None and row.qty is None
+def test_spans_point_at_the_cell_text():
+    s, e = parse_bill(GOOD).rows[1].spans["batch"]
+    assert GOOD[s:e] == "G14"
+
+
+def test_column_without_a_header_is_skipped():
+    shifted = GOOD.replace("| AZI 500 | 3004 |", "| AZI 500 | G41 | 3004 |").replace("| GRIS 250 | 3004 |", "| GRIS 250 | M01 | 3004 |")
+    assert [(r.batch, r.expiry, r.mrp, r.qty, r.amount) for r in parse_bill(shifted).rows] == \
+        [(r.batch, r.expiry, r.mrp, r.qty, r.amount) for r in parse_bill(GOOD).rows]
+
+
+def test_total_row_and_blank_words():
+    b = parse_bill("| Product | Batch | Exp | Qty |\n|---|---|---|---|\n| X TAB | N/A | - | null |\n| Total | | | 5 |\n")
+    assert len(b.rows) == 1 and b.rows[0].batch == "" and b.rows[0].expiry is None and b.rows[0].qty is None
+
+
+def test_headers():
+    assert map_headers(["Sr.", "HSN Code", "Description of Goods", "Batch", "Exp", "MRP", "Qty/Fr", "Rate", "Dis.%", "Taxable", "(%)", "SGST", "(%)", "CGST", "Amount"]) == \
+        ["ignore", "ignore", "name", "batch", "expiry", "mrp", "qty", "rate", "discount", "amount", "gst", "ignore", "gst", "ignore", "amount"]
+    assert map_headers(["P.T.R.", "Net Rate", "SGST +CGST", "GSTAmt.", "Disc", "FR", "Free", "Mfg.", "Rack"]) == \
+        ["rate", "ignore", "gst", "ignore", "discount", "qty_free", "qty_free", "ignore", "ignore"]
+
+
+def test_quantity_with_free_and_split_gst():
+    assert split_qty("12+2") == (12.0, 2.0) and split_qty("5") == (5.0, None)
+    assert parse_gst(["6.00", "6.00"]) == parse_gst(["6.+6."]) == parse_gst(["12"]) == 12.0
+    assert parse_gst(["smudge"]) is None
 
 
 def test_pack_forms():

@@ -7,9 +7,14 @@ from PIL import Image
 from app import server
 from billreader.backends.base import Output
 
-ANSWER = ('{"supplier":"ABC","invoice_no":"1","date":"06/01/2022","items":['
-          '{"name":"GOOD TAB","pack":"1*10","batch":"B1","expiry":"01/24","qty":"2","free":null,"mrp":"82.85","rate":"59.18","discount":"5","gst":"12","amount":"118.36"},'
-          '{"name":"BAD TAB","pack":"1*10","batch":"B2","expiry":"01/24","qty":"3","free":null,"mrp":"82.85","rate":"59.18","discount":"5","gst":"12","amount":"999.00"}],"total":null}')
+ANSWER = """Supplier: ABC
+Date: 06/01/2022
+
+| Product | Batch | Exp | Qty | MRP | Rate | GST% | Amount |
+|---|---|---|---|---|---|---|---|
+| GOOD TAB | B1 | 01/24 | 2 | 82.85 | 59.18 | 12 | 118.36 |
+| BAD TAB | B2 | 01/24 | 3 | 82.85 | 59.18 | 12 | 999.00 |
+"""
 
 
 class Fake:

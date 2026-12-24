@@ -26,7 +26,7 @@ class HFBackend:
             model, trust_remote_code=True, torch_dtype=dtype, device_map="auto", token=token, **extra).eval()
         self.name = f"hf-{bits}bit" if bits else f"hf-{str(dtype).split('.')[-1]}"
 
-    def generate(self, image, prompt: str, max_tokens: int = 1536) -> Output:
+    def generate(self, image, prompt: str, max_tokens: int = 3072) -> Output:
         torch = self.torch
         start = time.perf_counter()
         messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": prompt}]}]
