@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .backends.base import Output
-from .checks import DEFAULT_MIN_CONFIDENCE, check_bill
+from .checks import DEFAULT_MIN_CONFIDENCE, NAME_MIN_CONFIDENCE, check_bill, proven_cells
 from .images import prepare
 from .parse import parse_bill
 from .schema import Bill
@@ -31,7 +31,9 @@ def bill_from_output(output: Output, min_confidence: float = DEFAULT_MIN_CONFIDE
     for row in bill.rows:
         cells = {k: c for k, span in row.spans.items() if (c := cell_confidence(output, span)) is not None}
         row.confidence = min(cells.values(), default=None)
-        row.unsure = [k for k, c in cells.items() if c < min_confidence]
+        proven = proven_cells(row)
+        row.unsure = [k for k, c in cells.items()
+                      if k not in proven and c < (min(NAME_MIN_CONFIDENCE, min_confidence) if k == "name" else min_confidence)]
     return check_bill(bill)
 
 

@@ -64,6 +64,15 @@ def test_doubt_inside_a_cell_flags_that_cell():
     assert bill_from_output(Output(text, 1), 0.5).rows[0].status == "OK"  # backend gives no probabilities
 
 
+def test_doubt_about_a_cell_proven_by_arithmetic_is_ignored():
+    text = answer()
+    at = text.index("| 20 |") + 2
+    probs = [(at, 0.99), (at + 2, 0.3), (len(text), 0.95)]
+    assert bill_from_output(Output(text, 1, token_probs=probs)).rows[0].unsure == []
+    wrong = answer(qty="26")
+    assert bill_from_output(Output(wrong, 1, token_probs=probs)).rows[0].unsure == ["qty"]
+
+
 def test_csv_neutralises_formulas():
     out = to_csv([{"name": "=HYPERLINK(1)", "qty": -2.0}])
     assert "'=HYPERLINK(1)" in out and ",-2.0," in out

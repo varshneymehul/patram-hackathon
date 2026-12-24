@@ -44,6 +44,12 @@ def test_rate_above_mrp():
     assert "MRP" in why(bill(mrp=30.0))
 
 
+def test_mrp_that_fits_the_rate_after_one_digit_is_flagged():
+    assert "109.00 would" in why(bill(mrp=189.0, rate=77.86, qty=20.0, amount=1557.2))
+    assert bill(mrp=109.0, rate=77.86, qty=20.0, amount=1557.2).rows[0].status == "OK"
+    assert bill(mrp=150.0, rate=77.86, qty=20.0, amount=1557.2).rows[0].status == "OK"  # simply another margin
+
+
 def test_missing_fields_are_flagged():
     assert "Batch" in why(bill(batch=""))
     assert "MRP" in why(bill(mrp=None))
@@ -66,3 +72,7 @@ def test_bill_total_that_no_reading_explains_is_warned():
     assert bill(total=833.28).warnings == []  # 744 + 12% GST
     assert bill(total=744.0).warnings == []
     assert bill(total=1500.0).warnings
+
+
+def test_total_after_discount_and_gst():
+    assert bill(qty=5.0, rate=123.75, mrp=173.25, discount=5.0, amount=618.75, total=658.0).warnings == []

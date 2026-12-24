@@ -64,7 +64,7 @@ _FIELDS = {
     "batch": r"batch",
     "expiry": r"exp",
     "pack": r"pack",
-    "mrp": r"mrp",
+    "mrp": r"(mrp|m r p)",
     "qty_free": r"^(free|fr|fq|qty ?disc|free ?qty)$",
     "qty": r"^(qty|quantity|billed)",
     "ignore": r"(hsn|^sr|^s ?no|^sl|rack|loc|mfg|mfr|comp|net rate|gst ?a|gst v|gst$(?<=cgst|sgst|igst)|sch|scm|disc?(ount)? ?a|ds a|mrp value)",
@@ -92,7 +92,7 @@ def map_headers(headers: list[str]) -> list[str]:
 
 def _fit(kinds: list[str], cells: list[str]) -> float:
     """How well cells suit their columns. Used only to place cells when a column has no printed header."""
-    score, qty, rate, amounts = 0.0, None, None, []
+    score, qty, rate, less, amounts = 0.0, None, None, 0.0, []
     for kind, cell in zip(kinds, cells):
         if not cell:
             continue
@@ -110,27 +110,36 @@ def _fit(kinds: list[str], cells: list[str]) -> float:
             qty = split_qty(cell)[0]
         elif kind == "rate":
             rate = n
+        elif kind == "discount" and n is not None:
+            less = n
         elif kind == "amount" and n is not None:
             amounts.append(n)
-    if qty and rate and any(abs(qty * rate - a) <= 0.55 for a in amounts):
+    if qty and rate and any(abs(qty * rate * k - a) <= 0.55 for a in amounts for k in (1, 1 - less / 100)):
         score += 3
     return score
 
 
 def _align(kinds: list[str], cells: list[tuple[str, int, int]]) -> list[tuple[str, int, int] | None]:
-    """Same length: as printed. Otherwise drop or insert the cells that make the row fit its headers best."""
-    extra = len(cells) - len(kinds)
-    if extra == 0 or abs(extra) > 2:
-        return (cells + [None] * len(kinds))[: len(kinds)]
-    options = []
-    if extra > 0:
-        for drop in itertools.combinations(range(len(cells)), extra):
-            options.append([c for i, c in enumerate(cells) if i not in drop])
-    else:
-        for gaps in itertools.combinations(range(len(kinds)), -extra):
-            left = iter(cells)
-            options.append([None if i in gaps else next(left) for i in range(len(kinds))])
-    return max(options, key=lambda o: _fit(kinds, [c[0] if c else "" for c in o]))
+    """Keep the row as printed unless dropping or inserting cells makes it fit its headers clearly better."""
+    n, extra = len(kinds), len(cells) - len(kinds)
+
+    def fit(option):
+        return _fit(kinds, [c[0] if c else "" for c in option])
+
+    def edits(drops: int, gaps: int):
+        for drop in itertools.combinations(range(len(cells)), drops):
+            kept = [c for i, c in enumerate(cells) if i not in drop]
+            for gap in itertools.combinations(range(n), gaps):
+                left = iter(kept)
+                yield [None if i in gap else next(left) for i in range(n)]
+    plain = (cells + [None] * n)[:n]
+    if abs(extra) > 2:
+        return plain
+    if extra == 0:
+        # One column without a header plus one blank left out: the count matches but the cells have moved.
+        best = max(edits(1, 1), key=fit)
+        return best if fit(best) >= fit(plain) + 3 else plain
+    return max(edits(max(extra, 0), max(-extra, 0)), key=fit)
 
 
 def _cells(line: str, start: int) -> list[tuple[str, int, int]]:

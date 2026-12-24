@@ -42,6 +42,15 @@ def test_column_without_a_header_is_skipped():
         [(r.batch, r.expiry, r.mrp, r.qty, r.amount) for r in parse_bill(GOOD).rows]
 
 
+def test_same_cell_count_but_shifted():
+    """Seen on a dev bill: the rack number has no header and the blank free-quantity cell was left out."""
+    b = parse_bill("| Sr | Comp | Product Description | Qty | FR | Batch No. | Exp | Pack | HSN | MRP | P.T.R. | Taxable Amt. | GST% | Amount |\n"
+                   "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
+                   "| 1 | 0722 | SUN- | DULANE 20 TAB | 3 | SIC2193A | 04-23 | 1X10 TAB | 3004 | 105.00 | 75.00 | 225.00 | 12 | 252.00 |\n")
+    r = b.rows[0]
+    assert (r.name, r.qty, r.batch, r.expiry, r.mrp, r.rate, r.amount) == ("DULANE 20 TAB", 3, "SIC2193A", (2023, 4), 105, 75, 252)
+
+
 def test_total_row_and_blank_words():
     b = parse_bill("| Product | Batch | Exp | Qty |\n|---|---|---|---|\n| X TAB | N/A | - | null |\n| Total | | | 5 |\n")
     assert len(b.rows) == 1 and b.rows[0].batch == "" and b.rows[0].expiry is None and b.rows[0].qty is None
