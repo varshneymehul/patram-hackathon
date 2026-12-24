@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bill reader</title>
+<style>
+:root{--ink:#1c2b2a;--soft:#5a6b69;--line:#d5dedc;--bg:#f4f7f6;--card:#fff;--act:#0b6b5d;--warn:#fff1d6;--warnink:#7a4b00}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{padding:20px 24px 8px}h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:var(--soft)}
+main{padding:12px 24px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button,.pick{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--act);padding:10px 16px;cursor:pointer;background:var(--act);color:#fff}
+button.quiet{background:#fff;color:var(--act);padding:4px 10px;font-weight:500}
+button:disabled{opacity:.5;cursor:default}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=file]:focus-visible+.pick,button:focus-visible,td input:focus-visible{outline:3px solid #7cc7ba;outline-offset:1px}
+#status{color:var(--soft)}#status.bad{color:#a32020;font-weight:600}
+#work{display:grid;gap:16px;grid-template-columns:minmax(260px,1fr) minmax(0,2fr)}
+#photo{width:100%;border-radius:6px;border:1px solid var(--line)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;color:var(--soft);font-weight:600;padding:6px}td{padding:3px;border-top:1px solid var(--line)}
+td input{font:inherit;width:100%;min-width:62px;border:1px solid transparent;background:transparent;padding:6px;border-radius:5px;color:inherit}
+td input:hover{border-color:var(--line)}td:first-child input{min-width:170px}td.batch input{min-width:104px}
+tr.CHECK td{background:var(--warn)}tr.why td{background:var(--warn);color:var(--warnink);border-top:0;padding:0 9px 8px}
+.note{background:var(--warn);color:var(--warnink);padding:10px 12px;border-radius:8px;margin:0 0 10px}
+[hidden]{display:none!important}
+@media(max-width:900px){#work{grid-template-columns:1fr}main,header{padding-left:14px;padding-right:14px}}
+</style>
+</head>
+<body>
+<header><h1>Bill reader</h1><p>Photograph a distributor bill. Rows in yellow need your eyes before you save them.</p></header>
+<main>
+  <div class="card bar">
+    <input type="file" id="file" accept="image/*"><label class="pick" for="file">Choose a bill photo</label>
+    <span id="status" role="status">The photo stays on this computer.</span>
+  </div>
+  <div id="work" hidden>
+    <div class="card"><img id="photo" alt="The bill you chose"></div>
+    <div class="card" id="result" hidden>
+      <p id="head"></p><div id="notes"></div>
+      <div class="scroll"><table><thead><tr id="cols"></tr></thead><tbody id="rows"></tbody></table></div>
+      <p class="bar"><button id="save">Save as CSV</button><span id="left"></span></p>
+    </div>
+  </div>
+</main>
+<script>
+const COLS=[["name","Medicine"],["pack_text","Pack"],["batch","Batch"],["expiry","Expiry"],["qty","Qty"],["free","Free"],["mrp","MRP"],["rate","Rate"],["discount","Disc %"],["gst","GST %"],["amount","Amount"]];
+const $=id=>document.getElementById(id);let rows=[],timer,latest=0;
+const say=(t,bad)=>{$("status").textContent=t;$("status").className=bad?"bad":""};
+for(const [,label] of COLS){const th=document.createElement("th");th.textContent=label;$("cols").append(th)}
+function left(){const n=rows.filter(r=>r.status==="CHECK").length;$("left").textContent=n?`${n} of ${rows.length} rows still need checking.`:"All rows checked."}
+function draw(){
+  $("rows").replaceChildren();
+  for(const r of rows){
+    const tr=document.createElement("tr");tr.className=r.status;
+    for(const [key,label] of COLS){
+      const td=document.createElement("td"),inp=document.createElement("input");td.className=key;
+      inp.value=key==="expiry"?(r.expiry||r.expiry_text||""):(r[key]??"");inp.setAttribute("aria-label",label);
+      inp.oninput=()=>{r[key]=inp.value};td.append(inp);tr.append(td)}
+    $("rows").append(tr);
+    if(r.status==="CHECK"){
+      const why=document.createElement("tr"),td=document.createElement("td"),ok=document.createElement("button");
+      why.className="why";td.colSpan=COLS.length;td.textContent=r.reasons.join(" ")+" ";
+      ok.className="quiet";ok.textContent="I have checked this row";ok.onclick=()=>{r.status="CONFIRMED";draw()};
+      td.append(ok);why.append(td);$("rows").append(why)}
+  }
+  left()}
+$("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;const mine=++latest;
+  if($("photo").src)URL.revokeObjectURL($("photo").src);
+  $("photo").src=URL.createObjectURL(f);$("work").hidden=false;$("result").hidden=true;
+  const t0=Date.now();clearInterval(timer);
+  const tick=()=>say(`Reading the bill… ${Math.round((Date.now()-t0)/1000)} s`);tick();timer=setInterval(tick,1000);
+  try{
+    const body=new FormData();body.append("file",f);
+    const res=await fetch("/api/read",{method:"POST",body});
+    const data=await res.json().catch(()=>({detail:"The reader stopped unexpectedly."}));
+    if(mine!==latest)return;
+    if(!res.ok)throw new Error(data.detail);
+    clearInterval(timer);rows=data.rows;
+    $("head").textContent=[data.supplier,data.invoice_no&&`Bill ${data.invoice_no}`,data.date,data.total!=null&&`Total ₹${data.total}`].filter(Boolean).join(" · ");
+    $("notes").replaceChildren(...data.warnings.map(w=>{const p=document.createElement("p");p.className="note";p.textContent=w;return p}));
+    $("result").hidden=false;$("save").disabled=!rows.length;draw();say(rows.length?`Read in ${data.seconds} s.`:"No medicine rows were found. Try a clearer, straighter photo.",!rows.length);
+  }catch(err){if(mine!==latest)return;clearInterval(timer);say(err.message||"Something went wrong.",true)}
+  finally{e.target.value=""}
+};
+$("save").onclick=async()=>{
+  const clean=rows.map(r=>{const o={status:r.status};for(const [k] of COLS)o[k]=k==="expiry"?(r.expiry||r.expiry_text||""):(r[k]??"");return o});
+  const res=await fetch("/api/csv",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rows:clean})});
+  if(!res.ok)return say("The CSV could not be made.",true);
+  const a=document.createElement("a");a.href=URL.createObjectURL(await res.blob());a.download="stock.csv";a.click();URL.revokeObjectURL(a.href)};
+</script>
+</body>
+</html>

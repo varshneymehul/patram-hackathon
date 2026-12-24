@@ -24,7 +24,7 @@ def read_text(ocr: str) -> Bill:
     bill = Bill()
     for line in (ocr or "").splitlines():
         exp = _EXPIRY.search(line)
-        money = [float(x.replace(",", "")) for x in re.findall(r"(?<![\d.])\d[\d,]*\.\d{2}(?!\d)", line)]
+        money = [float(x.replace(",", "")) for x in re.findall(r"(?<![\d.])\d[\d,]*\.\d{2,4}(?!\d)", line)]
         if not exp or len(money) < 3:
             continue
         form = _FORM.search(line)
