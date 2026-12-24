@@ -4,94 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bill reader</title>
+<link rel="icon" href="data:,">
 <style>
-:root{--ink:#1c2b2a;--soft:#5a6b69;--line:#d5dedc;--bg:#f4f7f6;--card:#fff;--act:#0b6b5d;--warn:#fff1d6;--warnink:#7a4b00}
-*{box-sizing:border-box}
+:root{--ink:#1c2b2a;--soft:#566765;--line:#d5dedc;--bg:#f4f7f6;--card:#fff;--act:#0b6b5d;--ok:#e3f3ec;--warn:#fff1d6;--warnink:#7a4b00;--bad:#a32020}
+*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font:16px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
-header{padding:20px 24px 8px}h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:var(--soft)}
-main{padding:12px 24px 40px;display:grid;gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
-.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-button,.pick{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--act);padding:10px 16px;cursor:pointer;background:var(--act);color:#fff}
-button.quiet{background:#fff;color:var(--act);padding:4px 10px;font-weight:500}
-button:disabled{opacity:.5;cursor:default}
+header,main{max-width:1240px;margin:auto;padding:20px 24px 0}main{display:grid;gap:16px;padding-bottom:48px}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0}p{margin:0}.soft{color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px;min-width:0}
+.card>*,#waiting>*,.wait>*{min-width:0}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.push{margin-left:auto}
+button,.pick,a.btn{font:inherit;font-weight:600;border-radius:8px;border:1px solid var(--act);padding:9px 15px;cursor:pointer;background:var(--act);color:#fff;text-decoration:none}
+.quiet{background:#fff!important;color:var(--act)!important}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
-input[type=file]:focus-visible+.pick,button:focus-visible,td input:focus-visible{outline:3px solid #7cc7ba;outline-offset:1px}
-#status{color:var(--soft)}#status.bad{color:#a32020;font-weight:600}
-#work{display:grid;gap:16px;grid-template-columns:minmax(260px,1fr) minmax(0,2fr)}
-#photo{width:100%;border-radius:6px;border:1px solid var(--line)}
+input[type=file]:focus-visible+.pick,button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #7cc7ba;outline-offset:1px}
+.note{background:var(--warn);color:var(--warnink);padding:9px 12px;border-radius:8px}.bad{color:var(--bad);font-weight:600}
+#steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;list-style:none;margin:0;padding:0}
+#steps li{border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--soft)}
+#steps b{display:block;color:var(--ink)}#steps li.now{border-color:var(--act);box-shadow:inset 0 0 0 1px var(--act)}#steps li.past{background:var(--ok)}
+#live{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px}
+#photo{width:100%;max-height:380px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#fafafa}
+#text{margin:0;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow:auto;height:380px;background:#f7faf9;border:1px solid var(--line);border-radius:6px;padding:10px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
-th{text-align:left;color:var(--soft);font-weight:600;padding:6px}td{padding:3px;border-top:1px solid var(--line)}
-td input{font:inherit;width:100%;min-width:62px;border:1px solid transparent;background:transparent;padding:6px;border-radius:5px;color:inherit}
-td input:hover{border-color:var(--line)}td:first-child input{min-width:170px}td.batch input{min-width:104px}
-tr.CHECK td{background:var(--warn)}tr.why td{background:var(--warn);color:var(--warnink);border-top:0;padding:0 9px 8px}
-.note{background:var(--warn);color:var(--warnink);padding:10px 12px;border-radius:8px;margin:0 0 10px}
-[hidden]{display:none!important}
-@media(max-width:900px){#work{grid-template-columns:1fr}main,header{padding-left:14px;padding-right:14px}}
+th{text-align:left;color:var(--soft);padding:6px 8px}td{padding:7px 8px;border-top:1px solid var(--line)}.n{text-align:right}
+.tag{border-radius:20px;padding:2px 9px;font-size:13px;white-space:nowrap;background:var(--ok)}.tag.WAITING,.tag.soon{background:var(--warn);color:var(--warnink)}
+.tag.REJECTED{background:#eee;color:var(--soft)}.tag.expired{background:#fbe3e3;color:var(--bad)}
+.wait{border:1px solid #efd49a;background:#fffaf0;border-radius:8px;padding:12px;display:grid;gap:10px}
+.fields{display:grid;grid-template-columns:2.2fr 1.3fr repeat(4,1fr);gap:8px}
+.fields label{font-size:13px;color:var(--soft);display:grid;gap:3px}.fields input{font:inherit;color:var(--ink);width:100%;padding:7px;border:1px solid var(--line);border-radius:6px}
+input[type=date]{font:inherit;padding:5px;border:1px solid var(--line);border-radius:6px}
+@media(max-width:800px){#live{grid-template-columns:minmax(0,1fr)}#steps{grid-template-columns:1fr 1fr}.fields{grid-template-columns:1fr 1fr}header,main{padding-left:14px;padding-right:14px}#text{height:220px}}
 </style>
 </head>
 <body>
-<header><h1>Bill reader</h1><p>Photograph a distributor bill. Rows in yellow need your eyes before you save them.</p></header>
+<header><h1>Bill reader</h1><p class="soft">Rows that pass every check go to stock. Doubtful rows wait for you.</p></header>
 <main>
-  <div class="card bar">
-    <input type="file" id="file" accept="image/*"><label class="pick" for="file">Choose a bill photo</label>
-    <span id="status" role="status">The photo stays on this computer.</span>
-  </div>
-  <div id="work" hidden>
-    <div class="card"><img id="photo" alt="The bill you chose"></div>
-    <div class="card" id="result" hidden>
-      <p id="head"></p><div id="notes"></div>
-      <div class="scroll"><table><thead><tr id="cols"></tr></thead><tbody id="rows"></tbody></table></div>
-      <p class="bar"><button id="save">Save as CSV</button><span id="left"></span></p>
-    </div>
-  </div>
+  <p class="note" id="replay" hidden>Replay mode: showing answers Patram gave earlier for the sample bills, played back faster than it reads. No model is running.</p>
+  <section class="card">
+    <div class="bar"><input type="file" id="file" accept="image/*"><label class="pick" for="file">Add a bill</label>
+      <span id="status" role="status" class="soft">Choose a photo of a distributor bill. It stays on this computer.</span>
+      <button id="anyway" class="quiet" hidden>It is a different bill, add it</button></div>
+    <ol id="steps"><li><b>1. Photo</b><span></span></li><li><b>2. Patram reads</b><span></span></li><li><b>3. Checks</b><span></span></li><li><b>4. Stock</b><span></span></li></ol>
+    <div id="live" hidden><img id="photo" alt="The bill you chose"><pre id="text" aria-label="What Patram is reading"></pre></div>
+    <div id="result" hidden><div id="warnings"></div><div class="scroll"><table><thead><tr><th>Medicine<th>Batch<th>Expiry<th class="n">Qty<th class="n">MRP<th>Result</tr></thead><tbody id="lines"></tbody></table></div></div>
+  </section>
+  <section class="card"><h2 id="waithead">Needs checking</h2><div id="waiting" style="display:grid;gap:12px"></div></section>
+  <section class="card">
+    <div class="bar"><h2>Stock</h2><span class="soft" id="count"></span>
+      <label class="push soft">Judge expiry on <input type="date" id="asof"></label><a class="btn quiet" href="/api/stock.csv">Download CSV</a></div>
+    <div class="scroll"><table><thead><tr><th>Medicine<th>Batch<th>Expiry<th class="n">MRP<th class="n">Strips<th>Shelf life<th>From bill</tr></thead><tbody id="stock"></tbody></table></div>
+  </section>
 </main>
 <script>
-const COLS=[["name","Medicine"],["pack_text","Pack"],["batch","Batch"],["expiry","Expiry"],["qty","Qty"],["free","Free"],["mrp","MRP"],["rate","Rate"],["discount","Disc %"],["gst","GST %"],["amount","Amount"]];
-const $=id=>document.getElementById(id);let rows=[],timer,latest=0;
-const say=(t,bad)=>{$("status").textContent=t;$("status").className=bad?"bad":""};
-for(const [,label] of COLS){const th=document.createElement("th");th.textContent=label;$("cols").append(th)}
-function left(){const n=rows.filter(r=>r.status==="CHECK").length;$("left").textContent=n?`${n} of ${rows.length} rows still need checking.`:"All rows checked."}
-function draw(){
-  $("rows").replaceChildren();
-  for(const r of rows){
-    const tr=document.createElement("tr");tr.className=r.status;
-    for(const [key,label] of COLS){
-      const td=document.createElement("td"),inp=document.createElement("input");td.className=key;
-      inp.value=key==="expiry"?(r.expiry||r.expiry_text||""):(r[key]??"");inp.setAttribute("aria-label",label);
-      inp.oninput=()=>{r[key]=inp.value};td.append(inp);tr.append(td)}
-    $("rows").append(tr);
-    if(r.status==="CHECK"){
-      const why=document.createElement("tr"),td=document.createElement("td"),ok=document.createElement("button");
-      why.className="why";td.colSpan=COLS.length;td.textContent=r.reasons.join(" ")+" ";
-      ok.className="quiet";ok.textContent="I have checked this row";ok.onclick=()=>{r.status="CONFIRMED";draw()};
-      td.append(ok);why.append(td);$("rows").append(why)}
-  }
-  left()}
-$("file").onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;const mine=++latest;
+const $=id=>document.getElementById(id);let latest=0,file=null;
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const say=(t,bad)=>{$("status").textContent=t;$("status").className=bad?"bad":"soft"};
+async function call(url,opt){const r=await fetch(url,opt),d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(typeof d.detail==="string"?d.detail:"Something went wrong."),{status:r.status});return d}
+function step(n,notes=[]){[...$("steps").children].forEach((li,i)=>{li.className=i<n?"past":i===n?"now":"";li.lastElementChild.textContent=notes[i]||""})}
+const cell=(t,num)=>el("td",{textContent:t??"",className:num?"n":""});
+
+async function showBill(id,seconds){
+  const b=await call(`/api/bills/${id}`),posted=b.lines.filter(l=>l.state==="POSTED").length,wait=b.lines.filter(l=>l.state==="WAITING").length;
+  $("warnings").replaceChildren(...b.warnings.map(w=>el("p",{className:"note",textContent:w})));
+  $("lines").replaceChildren(...b.lines.map(l=>{const r=l.as_read;return el("tr",{},cell(r.name),cell(r.batch),cell(r.expiry),cell(r.qty,1),cell(r.mrp?.toFixed(2),1),
+    el("td",{},el("span",{className:"tag "+l.state,textContent:{POSTED:l.posted_by==="person"?"Checked by you, in stock":"In stock",WAITING:"Needs checking",REJECTED:"Not added"}[l.state]})))}));
+  $("result").hidden=false;$("result").dataset.bill=id;
+  step(4,[b.supplier,`${b.lines.length} rows in ${seconds} s`,`${posted} passed, ${wait} to check`,`${posted} rows posted`]);return b}
+
+async function add(force){
+  const mine=++latest;$("anyway").hidden=true;$("result").hidden=true;$("text").textContent="";
   if($("photo").src)URL.revokeObjectURL($("photo").src);
-  $("photo").src=URL.createObjectURL(f);$("work").hidden=false;$("result").hidden=true;
-  const t0=Date.now();clearInterval(timer);
-  const tick=()=>say(`Reading the bill… ${Math.round((Date.now()-t0)/1000)} s`);tick();timer=setInterval(tick,1000);
+  $("photo").src=URL.createObjectURL(file);$("live").hidden=false;step(0);say("Sending the photo.");
   try{
-    const body=new FormData();body.append("file",f);
-    const res=await fetch("/api/read",{method:"POST",body});
-    const data=await res.json().catch(()=>({detail:"The reader stopped unexpectedly."}));
-    if(mine!==latest)return;
-    if(!res.ok)throw new Error(data.detail);
-    clearInterval(timer);rows=data.rows;
-    $("head").textContent=[data.supplier,data.invoice_no&&`Bill ${data.invoice_no}`,data.date,data.total!=null&&`Total ₹${data.total}`].filter(Boolean).join(" · ");
-    $("notes").replaceChildren(...data.warnings.map(w=>{const p=document.createElement("p");p.className="note";p.textContent=w;return p}));
-    $("result").hidden=false;$("save").disabled=!rows.length;draw();say(rows.length?`Read in ${data.seconds} s.`:"No medicine rows were found. Try a clearer, straighter photo.",!rows.length);
-  }catch(err){if(mine!==latest)return;clearInterval(timer);say(err.message||"Something went wrong.",true)}
-  finally{e.target.value=""}
-};
-$("save").onclick=async()=>{
-  const clean=rows.map(r=>{const o={status:r.status};for(const [k] of COLS)o[k]=k==="expiry"?(r.expiry||r.expiry_text||""):(r[k]??"");return o});
-  const res=await fetch("/api/csv",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rows:clean})});
-  if(!res.ok)return say("The CSV could not be made.",true);
-  const a=document.createElement("a");a.href=URL.createObjectURL(await res.blob());a.download="stock.csv";a.click();URL.revokeObjectURL(a.href)};
+    const body=new FormData();body.append("file",file);if(force)body.append("allow_same_number","true");
+    const {job}=await call("/api/bills",{method:"POST",body}),t0=Date.now();
+    for(;;){
+      const j=await call(`/api/jobs/${job}`);if(mine!==latest)return;
+      if($("text").textContent!==j.text){$("text").textContent=j.text;$("text").scrollTop=1e9}
+      if(j.stage==="failed"){$("anyway").hidden=!(j.duplicate_of&&!force);throw new Error(j.error)}
+      if(j.stage==="done"){await showBill(j.bill_id,j.seconds);say("Done.");await refresh();return}
+      const s=Math.round((Date.now()-t0)/1000);
+      step(j.stage==="checking"?2:1,["Received",j.stage==="queued"?"Waiting its turn":j.text?`Writing the table, ${s} s`:`Looking at the page, ${s} s`]);
+      say("Reading the bill. This can take a minute or two.");await new Promise(r=>setTimeout(r,400))}
+  }catch(e){if(mine===latest){step(-1);say(e.message,true)}}}
+$("file").onchange=e=>{if(e.target.files[0]){file=e.target.files[0];add(false)}e.target.value=""};
+$("anyway").onclick=()=>add(true);
+
+const FIELDS=[["name","Medicine"],["batch","Batch"],["expiry","Expiry"],["qty","Qty"],["free","Free"],["mrp","MRP"]];
+function waitCard(w){
+  const inputs={},err=el("p",{className:"bad",hidden:true}),card=el("div",{className:"wait"});
+  const act=async(path,body)=>{try{await call(`/api/lines/${w.id}/${path}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+    card.remove();await refresh();if($("result").dataset.bill==w.bill_id&&!$("result").hidden){const b=await call(`/api/bills/${w.bill_id}`),l=b.lines.find(x=>x.id===w.id);
+      const tag=$("lines").children[l.position-1].querySelector(".tag");tag.className="tag "+l.state;tag.textContent=l.state==="POSTED"?"Checked by you, in stock":"Not added"}}
+    catch(e){err.textContent=e.message;err.hidden=false}};
+  card.dataset.line=w.id;
+  card.append(el("p",{},el("b",{textContent:w.reasons.join(" ")})),
+    el("div",{className:"fields"},...FIELDS.map(([k,label])=>el("label",{},label,inputs[k]=el("input",{value:k==="mrp"?w.as_read[k]?.toFixed(2)??"":w.as_read[k]??""})))),err,
+    el("div",{className:"bar"},
+      el("button",{textContent:"Checked, add to stock",onclick:()=>act("confirm",{values:{rate:w.as_read.rate,...Object.fromEntries(FIELDS.map(([k])=>[k,inputs[k].value]))}})}),
+      el("button",{textContent:"Do not add",className:"quiet",onclick:()=>act("reject")}),
+      el("a",{textContent:`See bill ${w.invoice_no||w.bill_id}`,href:`/api/bills/${w.bill_id}/photo`,target:"_blank"}),el("span",{className:"soft",textContent:w.supplier})));
+  return card}
+async function refresh(){
+  const [waiting,stock]=await Promise.all([call("/api/waiting"),call("/api/stock"+($("asof").value?`?as_of=${$("asof").value}`:""))]);
+  // Keep cards that are already open, so typing in one is not lost when another bill arrives.
+  const open=new Map([...$("waiting").querySelectorAll(".wait")].map(c=>[+c.dataset.line,c]));
+  $("waiting").replaceChildren(...(waiting.length?waiting.map(w=>open.get(w.id)||waitCard(w)):[el("p",{className:"soft",textContent:"Nothing is waiting."})]));
+  $("waithead").textContent=waiting.length?`Needs checking (${waiting.length})`:"Needs checking";
+  $("count").textContent=stock.length?`${stock.length} batches`:"Empty";
+  $("stock").replaceChildren(...stock.map(s=>el("tr",{},cell(s.name),cell(s.batch),cell(s.expiry.slice(5)+"/"+s.expiry.slice(0,4)),cell(s.mrp.toFixed(2),1),cell(s.strips,1),
+    el("td",{},el("span",{className:"tag "+s.expiry_state,textContent:{good:"Good",soon:"Expires soon",expired:"Expired"}[s.expiry_state]})),
+    el("td",{},...s.bills.flatMap((b,i)=>[i?", ":"",el("a",{href:`/api/bills/${b}/photo`,target:"_blank",textContent:b})])))))}
+$("asof").onchange=()=>refresh().catch(e=>say(e.message,true));
+step(-1);call("/api/mode").then(m=>$("replay").hidden=!m.replay);refresh().catch(e=>say(e.message,true));
 </script>
 </body>
 </html>

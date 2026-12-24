@@ -1,4 +1,5 @@
 import io
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,37 +26,68 @@ class Fake:
 
 
 @pytest.fixture
-def client(monkeypatch):
+def client(monkeypatch, tmp_path):
+    monkeypatch.setenv("BILLREADER_DATA", str(tmp_path))
     monkeypatch.setattr(server, "_backend", Fake())
-    return TestClient(server.app)
+    monkeypatch.setattr(server, "_stock", None)
+    return TestClient(server.app, base_url="http://127.0.0.1")
 
 
-def png() -> bytes:
+def png(shade=255) -> bytes:
     buf = io.BytesIO()
-    Image.new("RGB", (400, 300), "white").save(buf, "PNG")
+    Image.new("RGB", (400, 300), (shade,) * 3).save(buf, "PNG")
     return buf.getvalue()
 
 
-def test_upload_returns_rows_and_reasons(client):
-    body = client.post("/api/read", files={"file": ("b.png", png())}).json()
-    assert [r["status"] for r in body["rows"]] == ["OK", "CHECK"]
-    assert "does not match amount" in body["rows"][1]["reasons"][0]
+def send(client, photo, **form):
+    job = client.post("/api/bills", files={"file": ("b.png", photo)}, data=form).json()["job"]
+    for _ in range(200):
+        state = client.get(f"/api/jobs/{job}").json()
+        if state["stage"] in ("done", "failed"):
+            return state
+        time.sleep(0.02)
+    raise AssertionError("job did not finish")
+
+
+def test_photo_to_stock_with_a_person_in_between(client):
+    done = send(client, png())
+    assert [ln["state"] for ln in client.get(f"/api/bills/{done['bill_id']}").json()["lines"]] == ["POSTED", "WAITING"]
+    assert client.get(f"/api/bills/{done['bill_id']}/photo").content == png()
+    line = client.get("/api/waiting").json()[0]
+    values = {**{k: line["as_read"][k] for k in ("name", "batch", "expiry", "qty", "mrp")}, "name": "=1+1", "batch": "EDITED9"}
+    assert client.post(f"/api/lines/{line['id']}/confirm", json={"values": {**values, "batch": ""}}).status_code == 422
+    assert client.post(f"/api/lines/{line['id']}/confirm", json={"values": values}).status_code == 200
+    assert client.post(f"/api/lines/{line['id']}/confirm", json={"values": values}).status_code == 409
+    assert {r["name"] for r in client.get("/api/stock").json()} == {"GOOD TAB", "=1+1"}
+    text = client.get("/api/stock.csv").text
+    assert "EDITED9" in text and "'=1+1" in text
+
+
+def test_same_photo_and_same_number_are_refused(client):
+    send(client, png())
+    assert client.post("/api/bills", files={"file": ("b.png", png())}).status_code == 409
+
+
+def test_failure_is_reported_and_posts_nothing(client, monkeypatch):
+    monkeypatch.setattr(Fake, "generate", lambda *a: Output("I cannot read this.", 1.0))
+    state = send(client, png())
+    assert state["stage"] == "failed" and "No medicine rows" in state["error"] and client.get("/api/stock").json() == []
 
 
 def test_not_an_image_gives_a_readable_400(client):
-    res = client.post("/api/read", files={"file": ("b.png", b"hello")})
+    res = client.post("/api/bills", files={"file": ("b.png", b"hello")})
     assert res.status_code == 400 and res.json()["detail"]
 
 
 def test_too_large(client, monkeypatch):
     monkeypatch.setattr(server, "MAX_BYTES", 10)
-    assert client.post("/api/read", files={"file": ("b.png", png())}).status_code == 413
+    assert client.post("/api/bills", files={"file": ("b.png", png())}).status_code == 413
 
 
-def test_csv_holds_edits_and_neutralises_formulas(client):
-    text = client.post("/api/csv", json={"rows": [{"name": "=1+1", "batch": "EDITED9", "qty": 2}]}).text
-    assert "EDITED9" in text and "'=1+1" in text
+def test_other_websites_are_refused(client):
+    assert client.get("/api/stock", headers={"Origin": "https://example.com"}).status_code == 403
+    assert client.get("/api/stock", headers={"Host": "example.com"}).status_code == 403
 
 
 def test_home(client):
-    assert "Choose a bill photo" in client.get("/").text
+    assert "Add a bill" in client.get("/").text

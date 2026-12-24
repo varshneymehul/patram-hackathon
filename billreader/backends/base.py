@@ -16,7 +16,7 @@ class Output:
 
 
 def make_backend(name: str, model: str | None = None):
-    """name: mlx | hf | hf-4bit | hf-8bit | api"""
+    """name: mlx | hf | hf-4bit | hf-8bit | api | replay"""
     if name == "mlx":
         from .mlx import MLXBackend
         return MLXBackend(model or "models/mlx-4bit")
@@ -26,4 +26,7 @@ def make_backend(name: str, model: str | None = None):
     if name == "api":
         from .openai_api import APIBackend
         return APIBackend(model or "patram")
-    raise ValueError(f"Unknown backend {name!r}. Use mlx, hf, hf-4bit, hf-8bit or api.")
+    if name == "replay":
+        from .replay import ReplayBackend
+        return ReplayBackend()
+    raise ValueError(f"Unknown backend {name!r}. Use mlx, hf, hf-4bit, hf-8bit, api or replay.")

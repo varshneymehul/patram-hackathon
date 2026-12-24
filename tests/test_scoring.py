@@ -22,6 +22,8 @@ def test_perfect_reading():
 def test_wrong_batch_is_silent_only_when_not_flagged():
     assert score(batch="O77")["silent"] == 1
     assert score(batch="O77", status="CHECK")["silent"] == 0
+    held, posted = score(batch="O77", status="CHECK"), score(batch="O77")
+    assert (held["wrong_to_stock_no_gate"], held["wrong_to_stock"], posted["wrong_to_stock"]) == (1, 0, 1)
     assert score(batch="O77")["public_ok"] == 1  # the public rule does not look at batch
 
 

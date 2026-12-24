@@ -24,6 +24,7 @@ class MLXBackend:
         eos = json.loads((self.path / "generation_config.json").read_text()).get("eos_token_id")
         self.eos = set(eos if isinstance(eos, list) else [eos])
         self.name = f"mlx-{self.model.bits}bit"
+        self.progress = None  # called now and then with the text so far
 
     def _speed_up(self) -> None:
         """Two changes that gave the same text on the dev bills we compared, about a third faster per token on an M1."""
@@ -57,6 +58,8 @@ class MLXBackend:
             ids.append(token)
             probs.append(float(p[token].item()))
             kwargs = {"ids": mx.array([[token]])}
+            if self.progress and len(ids) % 4 == 0:
+                self.progress(self.processor.tokenizer.decode(ids, skip_special_tokens=True))
         cache = None
         mx.clear_cache()
         text, token_probs = decode_with_positions(self.processor.tokenizer, ids, probs)

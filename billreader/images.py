@@ -17,7 +17,7 @@ def load_image(source) -> Image.Image:
         im = Image.open(source)
         im.load()
     except Exception as e:
-        name = Path(source).name if isinstance(source, (str, Path)) else "upload"
+        name = Path(source).name if isinstance(source, (str, Path)) else "this file"
         raise BadImage(f"Could not read {name} as an image.") from e
     return ImageOps.exif_transpose(im).convert("RGB")
 

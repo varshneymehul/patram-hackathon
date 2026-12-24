@@ -101,6 +101,8 @@ def summarise(scored: list[dict]) -> dict:
             "fields": {f: v for f, v in fields.items() if v[1]}, "right": sum(ln["right"] for ln in lines),
             "silent": sum(not ln["right"] and not ln["flagged"] for ln in lines),
             "flagged": sum(ln["flagged"] for ln in lines),
+            "wrong_to_stock_no_gate": sum(ln["found"] and not ln["right"] for ln in lines),
+            "wrong_to_stock": sum(ln["found"] and not ln["right"] and not ln["flagged"] for ln in lines),
             "flagged_but_right": sum(ln["right"] and ln["flagged"] for ln in lines),
             "missed": sum(not ln["found"] for ln in lines), "invented": sum(len(b["invented"]) for b in scored)}
 

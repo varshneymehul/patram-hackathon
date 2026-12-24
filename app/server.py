@@ -1,28 +1,54 @@
-"""Local web app: photograph a bill, check the rows, save a CSV. Nothing is stored on disk.
+"""Local web app: a bill photo goes in, checked rows go to stock, doubtful rows wait for a person.
 
   python -m app.server            then open http://127.0.0.1:8000
+
+Everything stays on this computer, in BILLREADER_DATA (default data/shop): the stock file and the bill photos.
 """
 from __future__ import annotations
 
+import datetime as dt
 import io
+import itertools
 import os
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI, File, HTTPException, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from billreader.backends.base import make_backend
-from billreader.export import to_csv
-from billreader.images import BadImage
+from billreader.backends.replay import UnknownPhoto
+from billreader.export import table_csv
+from billreader.images import BadImage, load_image
 from billreader.reader import read_bill
+from billreader.stock import BadValue, Duplicate, Stock
 
 MAX_BYTES = 15 * 1024 * 1024
-app = FastAPI(title="Bill reader")
+LOCAL = {"127.0.0.1", "localhost"}
+app = FastAPI(title="Bill reader", description="Turns chemist purchase bills into stock.")
 # One worker: the model fits in memory once, and MLX must be used from the thread that loaded it.
 _worker = ThreadPoolExecutor(max_workers=1)
-_backend = None
+_lock = threading.Lock()
+_backend = _stock = None
+_jobs: dict[int, dict] = {}
+_numbers = itertools.count(1)
+
+
+def data_dir() -> Path:
+    folder = Path(os.environ.get("BILLREADER_DATA", "data/shop"))
+    (folder / "photos").mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def stock() -> Stock:
+    global _stock
+    with _lock:
+        if _stock is None:
+            _stock = Stock(data_dir() / "stock.db")
+        return _stock
 
 
 def get_backend():
@@ -32,36 +58,133 @@ def get_backend():
     return _backend
 
 
-def _read(data: bytes) -> dict:
-    bill, out = read_bill(io.BytesIO(data), get_backend())
-    return {**bill.as_dict(), "seconds": round(out.seconds, 1)}
+@app.middleware("http")
+async def only_this_computer(request: Request, call_next):
+    """The app has no login, so refuse requests that another website makes through the browser."""
+    origin = request.headers.get("origin")
+    if request.url.hostname not in LOCAL or (origin and urlsplit(origin).hostname not in LOCAL):
+        return JSONResponse({"detail": "This app only answers pages opened on this computer."}, 403)
+    return await call_next(request)
 
 
-@app.get("/")
+def _process(job: dict, data: bytes, allow_same_number: bool) -> None:
+    try:
+        job["stage"] = "reading"
+        backend = get_backend()
+        backend.progress = lambda text: job.update(text=text)
+        if hasattr(backend, "set_photo"):
+            backend.set_photo(data)
+        bill, out = read_bill(io.BytesIO(data), backend)
+        job.update(text=out.text, stage="checking", seconds=round(out.seconds, 1))
+        if not bill.rows:
+            raise BadImage("No medicine rows were found. Try a clearer, straighter photo.")
+        bill_id = stock().add_bill(bill, data, allow_same_number)
+        (data_dir() / "photos" / str(bill_id)).write_bytes(data)
+        job.update(stage="done", bill_id=bill_id)
+    except Duplicate as e:
+        job.update(stage="failed", error=str(e), duplicate_of=e.bill_id)
+    except (BadImage, UnknownPhoto) as e:
+        job.update(stage="failed", error=str(e))
+    except FileNotFoundError as e:
+        job.update(stage="failed", error=f"The model is not installed. {e}")
+    except Exception:
+        job.update(stage="failed", error="The reader stopped unexpectedly. Nothing was posted.")
+        raise
+
+
+@app.get("/", include_in_schema=False)
 def home() -> FileResponse:
     return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
-@app.post("/api/read")
-def read(file: UploadFile = File(...)) -> dict:
+@app.get("/api/mode")
+def mode() -> dict:
+    return {"replay": os.environ.get("BILLREADER_BACKEND") == "replay"}
+
+
+@app.post("/api/bills", status_code=202)
+def add_bill(file: UploadFile = File(...), allow_same_number: bool = Form(False)) -> dict:
+    """Queue a bill photo. Follow it at /api/jobs/{job}."""
     data = file.file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "This photo is larger than 15 MB. Please use a smaller one.")
     try:
-        return _worker.submit(_read, data).result()
+        load_image(io.BytesIO(data))
     except BadImage as e:
         raise HTTPException(400, str(e)) from e
-    except FileNotFoundError as e:
-        raise HTTPException(503, f"The model is not installed. {e}") from e
+    known = stock().find_photo(data)
+    if known:
+        raise HTTPException(409, str(Duplicate(known, True)))
+    number = next(_numbers)
+    _jobs[number] = {"stage": "queued", "text": ""}
+    _worker.submit(_process, _jobs[number], data, allow_same_number)
+    return {"job": number}
 
 
-class Rows(BaseModel):
-    rows: list[dict[str, str | float | int | None]]
+@app.get("/api/jobs/{job}")
+def job(job: int) -> dict:
+    """stage is queued, reading, checking, done or failed."""
+    if job not in _jobs:
+        raise HTTPException(404, "No such job.")
+    return dict(_jobs[job])
 
 
-@app.post("/api/csv")
-def csv(body: Rows) -> Response:
-    return Response(to_csv(body.rows), media_type="text/csv; charset=utf-8",
+@app.get("/api/bills/{bill_id}")
+def bill(bill_id: int) -> dict:
+    try:
+        return stock().bill(bill_id)
+    except KeyError as e:
+        raise HTTPException(404, "No such bill.") from e
+
+
+@app.get("/api/bills/{bill_id}/photo")
+def photo(bill_id: int) -> Response:
+    path = data_dir() / "photos" / str(bill_id)
+    if not path.exists():
+        raise HTTPException(404, "No such photo.")
+    return Response(path.read_bytes(), media_type="image/jpeg", headers={"X-Content-Type-Options": "nosniff"})
+
+
+@app.get("/api/waiting")
+def waiting() -> list[dict]:
+    return stock().waiting()
+
+
+class Values(BaseModel):
+    values: dict[str, str | float | int | None]
+
+
+@app.post("/api/lines/{line_id}/confirm")
+def confirm(line_id: int, body: Values) -> dict:
+    """Post a waiting row with the values a person has checked."""
+    try:
+        stock().confirm(line_id, body.values)
+    except BadValue as e:
+        raise HTTPException(422, str(e)) from e
+    except KeyError as e:
+        raise HTTPException(409, "This row is no longer waiting.") from e
+    return {"ok": True}
+
+
+@app.post("/api/lines/{line_id}/reject")
+def reject(line_id: int) -> dict:
+    try:
+        stock().reject(line_id)
+    except KeyError as e:
+        raise HTTPException(409, "This row is no longer waiting.") from e
+    return {"ok": True}
+
+
+@app.get("/api/stock")
+def on_hand(as_of: dt.date | None = None) -> list[dict]:
+    """Stock by medicine, batch, expiry and MRP. expiry_state is judged on as_of, or today."""
+    return stock().on_hand(as_of)
+
+
+@app.get("/api/stock.csv")
+def stock_csv() -> Response:
+    columns = ["name", "batch", "expiry", "mrp", "strips"]
+    return Response(table_csv(columns, stock().on_hand()), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="stock.csv"'})
 
 
