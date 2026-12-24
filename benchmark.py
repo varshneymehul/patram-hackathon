@@ -15,10 +15,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--machine", required=True, help="the machine the saved runs were made on")
     ap.add_argument("--price-per-hour", type=float, required=True, help="rupees per hour for that machine")
-    ap.add_argument("--run", help="only this folder in eval/predictions")
+    ap.add_argument("--run", help="only folders in eval/predictions that start with this")
     args = ap.parse_args()
     print(f"Machine: {args.machine}. Price assumed: Rs {args.price_per_hour:g} an hour. One page at a time.")
-    for folder in sorted(p for p in PREDICTIONS.iterdir() if p.is_dir() and args.run in (None, p.name)):
+    for folder in sorted(p for p in PREDICTIONS.iterdir() if p.is_dir() and p.name.startswith(args.run or "")):
         runs = [r for f in sorted(folder.glob("*.jsonl")) for r in jsonl(f)]
         secs = [r["seconds"] for r in runs]
         if not secs:
