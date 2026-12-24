@@ -1,0 +1,34 @@
+{"id": "blind-002", "lines": [{"brand": "Protol XL 25", "qty": 1, "batch": ["EPRL2002"], "expiry": "08/25", "mrp": 42.0}, {"brand": "Protol XL 25", "qty": 2, "batch": ["EPRL2002"], "expiry": "08/25", "mrp": 42.0}, {"brand": "Folitrax 2.5", "qty": 2, "batch": ["AT-221122"], "expiry": "10/25", "mrp": 49.77}, {"brand": "Sgltd S 10/100", "qty": 5, "batch": ["H2HQV001"], "expiry": "09/24", "mrp": 178.0}, {"brand": "Vitafol", "qty": 3, "batch": ["G1832021"], "expiry": "09/24", "mrp": 51.46}]}
+{"id": "blind-003", "lines": [{"brand": "Cevento 250", "qty": 25, "batch": ["CT22243D"], "expiry": "11/24", "mrp": 305.0}]}
+{"id": "blind-005", "lines": [{"brand": "Esokem IT", "qty": 2, "batch": ["IAH0044"], "expiry": "08/24", "mrp": 110.0}]}
+{"id": "blind-006", "lines": [{"brand": "Emac-O", "qty": 3, "batch": ["622"], "expiry": "05/24", "mrp": 140.0}]}
+{"id": "blind-008", "lines": [{"brand": "B Folcin Plus", "qty": 4, "batch": ["WG22663"], "expiry": "01/24", "mrp": 80.0}]}
+{"id": "blind-009", "lines": [{"brand": "Cyclopam", "qty": 12, "batch": ["CEB76CC5"], "expiry": "06/24", "mrp": 51.2}, {"brand": "Ulpan DSR", "qty": 100, "batch": ["2G0077"], "expiry": "06/23", "mrp": 143.3}]}
+{"id": "blind-010", "lines": [{"brand": "Carborn-XT", "qty": 10, "batch": ["ST22-1125"], "expiry": "04/24", "mrp": 99.0}]}
+{"id": "blind-013", "lines": [{"brand": "Mecomex", "qty": 50, "batch": ["SBT-0782"], "expiry": "08/23", "mrp": 114.0}]}
+{"id": "blind-020", "lines": [{"brand": "Ceftil 250", "qty": 50, "batch": ["IBT-0351"], "expiry": "06/22", "mrp": 300.0}]}
+{"id": "blind-021", "lines": [{"brand": "Mero O 200", "qty": 1, "batch": ["193AC07"], "expiry": "02/24", "mrp": 460.9}]}
+{"id": "blind-027", "lines": [{"brand": "Zitvin", "qty": 9, "batch": ["AFT-020"], "expiry": "03/21", "mrp": 142.0}]}
+{"id": "blind-028", "lines": [{"brand": "Rozavel A", "qty": 3, "batch": ["GKD1975A"], "expiry": "08/24", "mrp": 96.0}]}
+{"id": "blind-029", "lines": [{"brand": "Ceftil 250", "qty": 50, "batch": ["IBT-0414"], "expiry": "09/22", "mrp": 300.0}]}
+{"id": "blind-033", "lines": [{"brand": "Levoday 500", "qty": 9, "batch": ["S100042"], "expiry": "12/22", "mrp": 90.02}]}
+{"id": "blind-035", "lines": [{"brand": "MPS-16", "qty": 2, "batch": ["200121"], "expiry": "12/22", "mrp": 99.0}, {"brand": "Clonam 0.5", "qty": 3, "batch": ["10C202"], "expiry": "12/22", "mrp": 34.05}]}
+{"id": "blind-040", "lines": [{"brand": "MPS 8", "qty": 20, "batch": ["011122"], "expiry": "10/24", "mrp": 63.0}]}
+{"id": "blind-046", "lines": [{"brand": "Oratil-CV 250", "qty": 5, "batch": ["LOD2002A"], "expiry": "01/22", "mrp": 374.0}]}
+{"id": "blind-048", "lines": [{"brand": "Vertin 8", "qty": 1, "batch": ["RBIA21003"], "expiry": "01/24", "mrp": 145.97}, {"brand": "Telvas CT 40", "qty": 10, "batch": ["SPB210176"], "expiry": "01/23", "mrp": 74.85}, {"brand": "Zocon 200", "qty": 2, "batch": ["071D068"], "expiry": "03/24", "mrp": 42.12}, {"brand": "Glynase MF", "qty": 6, "batch": ["13014637"], "expiry": "09/22", "mrp": 16.85}, {"brand": "B Folcin Plus", "qty": 3, "batch": ["WG21299"], "expiry": "10/22", "mrp": 78.0}]}
+{"id": "blind-049", "lines": [{"brand": "Voglyson 0.3", "qty": 3, "batch": ["210910892"], "expiry": "08/23", "mrp": 27.9}, {"brand": "HCQS", "qty": 1, "batch": ["GPD08101", "GPD08101BH"], "expiry": "09/25", "mrp": 99.78}, {"brand": "Serta 25", "qty": 2, "batch": ["2FZ7H001"], "expiry": "01/24", "mrp": 82.85}]}
+{"id": "blind-051", "lines": [{"brand": "Glimison M2", "qty": 5, "batch": ["230130009"], "expiry": "12/25", "mrp": 52.2}, {"brand": "Rozucor ASP 10", "qty": 2, "batch": ["OBK5J050"], "expiry": "08/24", "mrp": 98.55}]}
+{"id": "blind-052", "lines": [{"brand": "Cefiza 200", "qty": 20, "batch": ["CT22147F"], "expiry": "07/24", "mrp": 119.0}]}
+{"id": "blind-053", "lines": [{"brand": "Ventidox M", "qty": 4, "batch": ["H4HPU005"], "expiry": "01/23", "mrp": 79.86}, {"brand": "Ventidox M", "qty": 2, "batch": ["H4HPU005"], "expiry": "01/23", "mrp": 79.86}]}
+{"id": "blind-059", "lines": [{"brand": "Dan P", "qty": 3, "batch": ["211111072"], "expiry": "10/24", "mrp": 22.7}, {"brand": "Telmiride 40", "qty": 6, "batch": ["211211129"], "expiry": "11/23", "mrp": 26.1}, {"brand": "Telmiride H", "qty": 6, "batch": ["211211102"], "expiry": "11/23", "mrp": 35.3}, {"brand": "Monticope", "qty": 10, "batch": ["C4IAU020"], "expiry": "07/23", "mrp": 99.9}]}
+{"id": "blind-060", "lines": [{"brand": "Nerve Q", "qty": 10, "batch": ["U21K099T"], "expiry": "04/23", "mrp": 199.0}]}
+{"id": "blind-062", "lines": [{"brand": "Nervisun NT", "qty": 10, "batch": ["PFLAN52"], "expiry": "08/24", "mrp": 169.0}]}
+{"id": "blind-068", "lines": [{"brand": "Sebifin 250", "qty": 2, "batch": ["SXD0364A"], "expiry": "02/24", "mrp": 397.0}]}
+{"id": "blind-069", "lines": [{"brand": "Valcivir 1gm", "qty": 10, "batch": ["SA20181"], "expiry": "12/24", "mrp": 313.5}]}
+{"id": "blind-072", "lines": [{"brand": "CTD T 12.5/40", "qty": 1, "batch": null, "expiry": null, "mrp": 193.55}, {"brand": "CTD T 12.5/40", "qty": 1, "batch": ["FOW651017A"], "expiry": "04/24", "mrp": 212.8}]}
+{"id": "blind-075", "lines": [{"brand": "Telmiride 40", "qty": 6, "batch": ["220810663"], "expiry": "07/24", "mrp": 26.1}, {"brand": "Mero O 200", "qty": 1, "batch": ["193AC01"], "expiry": "01/24", "mrp": 460.9}]}
+{"id": "blind-081", "lines": [{"brand": "Glykind M", "qty": 5, "batch": ["C5AGV056"], "expiry": "03/24", "mrp": 75.0}]}
+{"id": "blind-086", "lines": [{"brand": "Telmiride MT 25", "qty": 6, "batch": ["220510377"], "expiry": "04/24", "mrp": 42.2}, {"brand": "Telmiride MT 50", "qty": 5, "batch": ["220610500"], "expiry": "05/24", "mrp": 48.0}]}
+{"id": "blind-087", "lines": [{"brand": "Zithrox 250", "qty": 12, "batch": ["KZA21013A"], "expiry": "05/24", "mrp": 118.45}]}
+{"id": "blind-090", "lines": [{"brand": "Monticope", "qty": 20, "batch": ["C4IAV017"], "expiry": "10/24", "mrp": 99.9}]}
+{"id": "blind-092", "lines": [{"brand": "Cefiza 200", "qty": 2, "batch": ["CT22147F"], "expiry": "07/24", "mrp": 119.0}, {"brand": "Cefiza 200", "qty": 18, "batch": ["CT22167N"], "expiry": "08/24", "mrp": 119.0}]}
