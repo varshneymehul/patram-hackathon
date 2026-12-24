@@ -5,7 +5,7 @@ from PIL import Image
 
 from billreader.backends.base import Output
 from billreader.export import to_csv
-from billreader.images import BadImage, crop_blank_margins, load_image
+from billreader.images import BadImage, crop_black_bars, crop_blank_margins, load_image
 from billreader.reader import bill_from_output, read_bill
 
 ITEM = dict(name="AZI 500", pack="1*3", batch="O71", expiry="6/24", qty="20", mrp="71.33", rate="37.20", gst="12", amount="744.00")
@@ -66,3 +66,10 @@ def test_confidence_comes_from_tokens_inside_the_row():
 def test_csv_neutralises_formulas():
     out = to_csv([{"name": "=HYPERLINK(1)", "qty": -2.0}])
     assert "'=HYPERLINK(1)" in out and ",-2.0," in out
+
+
+def test_black_bars_are_removed():
+    im = Image.new("RGB", (900, 600), "black")
+    im.paste("white", (200, 0, 700, 600))
+    assert crop_black_bars(im).size == (500, 600)
+    assert crop_black_bars(Image.new("RGB", (60, 40), "black")).size == (60, 40)

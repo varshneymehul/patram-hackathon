@@ -22,6 +22,19 @@ def load_image(source) -> Image.Image:
     return ImageOps.exif_transpose(im).convert("RGB")
 
 
+def crop_black_bars(im: Image.Image, dark: int = 24) -> Image.Image:
+    """Scanners and rotation tools pad pages with solid black. Trim it from each side."""
+    grey = im.convert("L")
+    across = list(grey.resize((grey.width, 1), Image.BOX).tobytes())
+    down = list(grey.resize((1, grey.height), Image.BOX).tobytes())
+
+    def ends(line):
+        keep = [i for i, v in enumerate(line) if v >= dark]
+        return (keep[0], keep[-1] + 1) if keep else (0, len(line))
+    (x0, x1), (y0, y1) = ends(across), ends(down)
+    return im.crop((x0, y0, x1, y1))
+
+
 def crop_blank_margins(im: Image.Image, pad: int = 12) -> Image.Image:
     """Cut away empty paper. A row or column counts as printed only with several dark pixels, so specks are ignored."""
     small = im.convert("L")
@@ -40,6 +53,6 @@ def crop_blank_margins(im: Image.Image, pad: int = 12) -> Image.Image:
 
 
 def prepare(source) -> Image.Image:
-    im = crop_blank_margins(load_image(source))
+    im = crop_blank_margins(crop_black_bars(load_image(source)))
     im.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
     return im
