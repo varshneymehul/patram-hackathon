@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import itertools
+import math
 import re
 
 from .schema import Bill, Row
@@ -17,7 +18,7 @@ def text(v) -> str:
 
 def parse_number(v) -> float | None:
     if isinstance(v, (int, float)) and not isinstance(v, bool):
-        return float(v)
+        return float(v) if math.isfinite(v) else None
     s = re.sub(r"(?i)^(rs\.?|inr|₹)\s*", "", text(v)).replace(",", "").rstrip("% ").strip()
     return float(s) if re.fullmatch(r"-?(\d+\.?\d*|\.\d+)", s) else None
 

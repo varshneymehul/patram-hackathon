@@ -54,6 +54,7 @@ notebook to do so are in the repository.
   bills, 23 of the 34 held medicine lines were right. Most were held over doubt about the batch number.
 - **Batch numbers are the weakest field.** The one wrong row that got through had lost a digit: `211211102` became
   `21121102`.
+- **Free quantity is not measured,** and doubt about it does not hold a row.
 - **Faint print.** A net amount of 682.05 was read as 687.05 and not flagged.
 - **Receipts that print an item over three lines** were split into three rows by our code. This caused every quantity, rate
   and amount error on the GST invoices.

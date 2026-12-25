@@ -79,3 +79,10 @@ def test_bills_without_a_number_are_not_confused(stock):
 def test_expiry_state(stock, day, state):
     stock.add_bill(make(), b"p1")
     assert stock.on_hand(dt.date.fromisoformat(day))[0]["expiry_state"] == state
+
+
+@pytest.mark.parametrize("bad", [{"free": "x"}, {"qty": float("nan")}, {"mrp": float("inf")}])
+def test_unreadable_numbers_are_refused(bad):
+    from billreader.stock import _clean
+    with pytest.raises(BadValue):
+        _clean({"name": "A", "batch": "B1", "expiry": "08/27", "qty": 2, "free": None, "mrp": 10, "rate": 5, **bad})

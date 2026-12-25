@@ -78,8 +78,11 @@ def _process(job: dict, data: bytes, allow_same_number: bool) -> None:
         job.update(text=out.text, stage="checking", seconds=round(out.seconds, 1))
         if not bill.rows:
             raise BadImage("No medicine rows were found. Try a clearer, straighter photo.")
+        # Save the photo before posting, so that a full disk cannot leave stock without its bill.
+        saved = data_dir() / "photos" / "incoming"
+        saved.write_bytes(data)
         bill_id = stock().add_bill(bill, data, allow_same_number)
-        (data_dir() / "photos" / str(bill_id)).write_bytes(data)
+        saved.replace(saved.with_name(str(bill_id)))
         job.update(stage="done", bill_id=bill_id)
     except Duplicate as e:
         job.update(stage="failed", error=str(e), duplicate_of=e.bill_id)

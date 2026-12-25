@@ -34,7 +34,13 @@ def bill_from_output(output: Output, min_confidence: float = DEFAULT_MIN_CONFIDE
         proven = proven_cells(row)
         row.unsure = [k for k, c in cells.items()
                       if k not in proven and c < (min(NAME_MIN_CONFIDENCE, min_confidence) if k == "name" else min_confidence)]
-    return check_bill(bill)
+    check_bill(bill)
+    if not output.token_probs:
+        # Without confidence the batch and expiry have no check at all, so a person must look.
+        for row in bill.rows:
+            row.reasons.insert(0, "The reader gave no confidence for this answer.")
+            row.status = "CHECK"
+    return bill
 
 
 def read_bill(source, backend, min_confidence: float = DEFAULT_MIN_CONFIDENCE) -> tuple[Bill, Output]:

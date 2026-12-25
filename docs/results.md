@@ -5,7 +5,9 @@ committed (`c95d57d`) before they were scored. `python evaluate.py` prints every
 
 ## What changed after the freeze
 
-Nothing that affects reading, checks or right/wrong decisions: replay mode, live progress text and one error message. After
+Nothing that affects the published figures. We added replay mode, live progress text and one error message. A review then
+found that rows passed too easily when a model server sends no confidence values; those rows are now held. All 164 saved
+answers have confidence values, so no figure moved. After
 seeing the scores we changed one measure, and it made our result look worse. "Wrong rows that would reach stock" had left
 out rows with a misread medicine name. Counting them moved it from 12 to 16 before the gate; it stayed at 1 after it.
 
@@ -33,6 +35,9 @@ out rows with a misread medicine name. Counting them moved it from 12 to 16 befo
   though the row's own taxable value and GST add up to 682.05. The amount is not posted to stock.
 
 All 13 invented rows were held by the gate. They were misread names and two "challan number" lines read as products.
+
+**Free quantity is not measured.** It has no labels, and Patram's doubt about it does not hold a row, so a misread free
+quantity can reach stock.
 
 ## Synthetic GST invoices
 

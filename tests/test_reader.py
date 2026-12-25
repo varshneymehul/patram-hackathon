@@ -61,7 +61,6 @@ def test_doubt_inside_a_cell_flags_that_cell():
     assert bill_from_output(Output(text, 1, token_probs=probs(0.9)), 0.5).rows[0].unsure == []
     row = bill_from_output(Output(text, 1, token_probs=probs(0.3)), 0.5).rows[0]
     assert row.unsure == ["batch"] and row.status == "CHECK"
-    assert bill_from_output(Output(text, 1), 0.5).rows[0].status == "OK"  # backend gives no probabilities
 
 
 def test_doubt_about_a_cell_proven_by_arithmetic_is_ignored():
@@ -83,3 +82,12 @@ def test_black_bars_are_removed():
     im.paste("white", (200, 0, 700, 600))
     assert crop_black_bars(im).size == (500, 600)
     assert crop_black_bars(Image.new("RGB", (60, 40), "black")).size == (60, 40)
+
+
+def test_rows_are_held_when_the_model_gives_no_confidence():
+    text = ("Supplier: A\nInvoice no: 1\nDate: 01-01-2024\nTotal: 20.00\n\n| Item | Batch | Exp | Qty | MRP | Rate | Amount |\n"
+            "|---|---|---|---|---|---|---|\n| AZICIP 500 | B12 | 06/26 | 2 | 15.00 | 10.00 | 20.00 |")
+    sure = bill_from_output(Output(text, 1, token_probs=[(len(text), 1.0)]))
+    blind = bill_from_output(Output(text, 1, token_probs=[]))
+    assert sure.rows[0].status == "OK"
+    assert blind.rows[0].status == "CHECK" and "confidence" in blind.rows[0].reasons[0]

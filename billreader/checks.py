@@ -8,7 +8,7 @@ from .schema import Bill, Row
 GST_RATES = {0, 2.5, 5, 6, 9, 12, 14, 18, 28, 40}  # whole rates, and CGST/SGST halves as some bills print them
 MAX_SHELF_YEARS = 6
 _LABELS = {"name": "medicine", "batch": "batch", "expiry": "expiry", "qty": "quantity", "mrp": "MRP", "amount": "amount"}
-# Cut-offs chosen on the dev bills only; see docs/writeup.md. A misspelt name is easy for a person to recognise later,
+# Cut-offs chosen on the dev bills only; see docs/tuning.md. A misspelt name is easy for a person to recognise later,
 # a wrong batch or expiry is not, so those cells need more confidence.
 DEFAULT_MIN_CONFIDENCE = 0.9
 NAME_MIN_CONFIDENCE = 0.6

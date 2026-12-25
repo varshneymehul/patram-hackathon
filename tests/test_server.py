@@ -22,7 +22,7 @@ class Fake:
     name = "fake"
 
     def generate(self, image, prompt):
-        return Output(ANSWER, 1.0)
+        return Output(ANSWER, 1.0, token_probs=[(len(ANSWER), 1.0)])
 
 
 @pytest.fixture

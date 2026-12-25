@@ -49,7 +49,7 @@ def _clean(d: dict) -> dict:
     name, batch, mrp = text(d.get("name")), text(d.get("batch")), parse_number(d.get("mrp"))
     problems = [m for bad, m in ((not name, "a medicine name"), (not batch, "a batch number"),
                                  (expiry is None, "an expiry such as 08/24"), (not qty or qty <= 0, "a quantity above zero"),
-                                 (mrp is None or mrp <= 0, "an MRP"), (free is not None and free < 0, "a free quantity of zero or more")) if bad]
+                                 (mrp is None or mrp <= 0, "an MRP"), ((free is None and text(d.get("free"))) or (free or 0) < 0, "a free quantity of zero or more")) if bad]
     if problems:
         raise BadValue("This row still needs " + ", ".join(problems) + ".")
     return {"name": re.sub(r"\s+", " ", name).upper(), "batch": batch.upper(), "expiry": f"{expiry[0]}-{expiry[1]:02d}",
