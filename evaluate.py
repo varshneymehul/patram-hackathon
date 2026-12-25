@@ -68,6 +68,9 @@ def report(folder: str, split: str, min_confidence: float) -> None:
     s = summarise([score_bill(public[i], None, bills[i]) for i in ids])
     print(f"Public rule, medicine lines right: {pct(s['public_ok'], s['lines'])}")
     print(f"Lines missed {s['missed']}, lines invented {s['invented']}")
+    rows = [r for i in ids for r in bills[i].rows]
+    print(f"Rows held for a person, every product on the bills: {pct(sum(r.status == 'CHECK' for r in rows), len(rows))}")
+    print(f"Wrong or invented rows (public rule): {s['wrong_to_stock_no_gate']} read, {s['wrong_to_stock']} got past the gate")
     if split == "blind" and len(ids) == len(public):
         print("  published on the same bills: " + "; ".join(f"{n} {k}/125" for n, k in PUBLISHED))
     ids = [i for i in ids if i in extra]
@@ -79,8 +82,8 @@ def report(folder: str, split: str, min_confidence: float) -> None:
         print(f"  whole line right          {pct(s['right'], s['lines'])}")
         print(f"  SILENT ERRORS (wrong, not flagged) {pct(s['silent'], s['lines'])}")
         print(f"  lines flagged for a person         {pct(s['flagged'], s['lines'])}, of which {s['flagged_but_right']} were right")
-        print(f"  wrong lines that would reach stock: {s['wrong_to_stock_no_gate']} if every line were posted, "
-              f"{s['wrong_to_stock']} when flagged lines wait")
+        print(f"  wrong rows that would reach stock: {s['wrong_to_stock_no_gate']} if every row were posted, "
+              f"{s['wrong_to_stock']} when flagged rows wait")
 
 
 def report_gst(folder: str, split: str, min_confidence: float) -> None:

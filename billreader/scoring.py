@@ -80,9 +80,10 @@ def score_bill(public: dict, extra: dict | None, bill: Bill) -> dict:
         flagged = bool(bill.warnings) if row is None else row.status == "CHECK"
         lines.append({"fields": fields, "public_ok": all(fields.get(f, True) for f in ("name", "qty", "amount")),
                       "right": all(fields.values()), "flagged": flagged, "found": row is not None})
-    invented = [r.name for i, r in enumerate(bill.rows) if i not in hits
-                and not any(is_optional(o, r.name) for o in public["optional"])]
-    return {"id": public["id"], "lines": lines, "invented": invented}
+    extra_rows = [r for i, r in enumerate(bill.rows) if i not in hits
+                  and not any(is_optional(o, r.name) for o in public["optional"])]
+    return {"id": public["id"], "lines": lines, "invented": [r.name for r in extra_rows],
+            "invented_passed": sum(r.status != "CHECK" for r in extra_rows)}
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -101,8 +102,11 @@ def summarise(scored: list[dict]) -> dict:
             "fields": {f: v for f, v in fields.items() if v[1]}, "right": sum(ln["right"] for ln in lines),
             "silent": sum(not ln["right"] and not ln["flagged"] for ln in lines),
             "flagged": sum(ln["flagged"] for ln in lines),
-            "wrong_to_stock_no_gate": sum(ln["found"] and not ln["right"] for ln in lines),
-            "wrong_to_stock": sum(ln["found"] and not ln["right"] and not ln["flagged"] for ln in lines),
+            # Invented rows, including a real medicine under a misread name, would reach stock too.
+            "wrong_to_stock_no_gate": sum(ln["found"] and not ln["right"] for ln in lines)
+            + sum(len(b["invented"]) for b in scored),
+            "wrong_to_stock": sum(ln["found"] and not ln["right"] and not ln["flagged"] for ln in lines)
+            + sum(b["invented_passed"] for b in scored),
             "flagged_but_right": sum(ln["right"] and ln["flagged"] for ln in lines),
             "missed": sum(not ln["found"] for ln in lines), "invented": sum(len(b["invented"]) for b in scored)}
 

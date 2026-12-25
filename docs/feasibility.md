@@ -23,3 +23,6 @@ What we changed:
   the headers.
 
 The project page asks for a 20 GB GPU for full precision, so that run is not possible on this machine.
+
+With Low Power Mode off but other programs still busy, 131 later bills took a median of 1 minute 54 seconds. See
+[results](results.md).

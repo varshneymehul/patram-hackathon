@@ -60,3 +60,10 @@ def test_gst_invoice():
     s = score_gst(gold, Bill(invoice_no="INV/39", rows=[good, Row(name="Zebra crossing")]))
     assert s["invoice_no"] and all(s["lines"][0].values()) and s["invented"] == 1
     assert not any(score_gst(gold, Bill())["lines"][0].values())
+
+
+def test_misread_name_counts_towards_wrong_rows_reaching_stock():
+    held = score(rows=[Row(name="GERRY ZZTOP", status="CHECK")])
+    posted = score(rows=[Row(name="GERRY ZZTOP", status="OK")])
+    assert (held["wrong_to_stock_no_gate"], held["wrong_to_stock"]) == (1, 0)
+    assert posted["wrong_to_stock"] == 1
