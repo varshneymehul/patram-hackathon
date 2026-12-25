@@ -1,0 +1,10 @@
+{"id": "bill-02", "seconds": 70.23, "first_token_seconds": 27.17, "output_tokens": 346, "load": 3.2, "same_text_as_accuracy_run": true}
+{"id": "bill-06", "seconds": 300.05, "first_token_seconds": 76.05, "output_tokens": 204, "load": 39.0, "same_text_as_accuracy_run": true}
+{"id": "bill-10", "seconds": 119.98, "first_token_seconds": 79.64, "output_tokens": 266, "load": 8.4, "same_text_as_accuracy_run": true}
+{"id": "bill-15", "seconds": 99.72, "first_token_seconds": 56.76, "output_tokens": 280, "load": 3.3, "same_text_as_accuracy_run": true}
+{"id": "bill-22", "seconds": 123.2, "first_token_seconds": 60.45, "output_tokens": 417, "load": 3.0, "same_text_as_accuracy_run": true}
+{"id": "bill-30", "seconds": 64.69, "first_token_seconds": 34.56, "output_tokens": 187, "load": 4.1, "same_text_as_accuracy_run": true}
+{"id": "bill-36", "seconds": 96.76, "first_token_seconds": 48.26, "output_tokens": 282, "load": 3.4, "same_text_as_accuracy_run": true}
+{"id": "bill-42", "seconds": 76.58, "first_token_seconds": 45.53, "output_tokens": 179, "load": 2.9, "same_text_as_accuracy_run": true}
+{"id": "bill-45", "seconds": 88.82, "first_token_seconds": 27.67, "output_tokens": 371, "load": 2.9, "same_text_as_accuracy_run": true}
+{"id": "bill-52", "seconds": 113.33, "first_token_seconds": 38.96, "output_tokens": 433, "load": 3.3, "same_text_as_accuracy_run": true}

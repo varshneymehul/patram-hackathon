@@ -30,11 +30,14 @@ The published models were given OCR text. Patram was given the photo, so this co
 **The gate:** on those 34 bills, 16 rows were wrong or invented and 1 got past it (a batch number missing one digit). The
 price is work: 107 of all 166 blind rows (64%) were held, and many of those were right.
 
+**Speed on the M1:** median 98 seconds a page, 0.52 pages a minute, about Rs 160 per 1,000 pages if the computer costs Rs 5
+an hour ([how this was measured](docs/results.md#speed-and-cost)).
+
 **Limits you should know**
 
 - Every pharmacy bill comes from one chemist in Surat. Expect lower accuracy elsewhere.
 - Batch, expiry and MRP labels were drafted by an AI assistant and are not yet confirmed by a person.
-- Full precision, 8-bit and an NVIDIA GPU have not been run, so the accuracy cost of quantisation is not known.
+- Full precision, 8-bit and NVIDIA GPUs have not been run, so the accuracy cost of quantisation is not known.
 - Not tested with Tally, Marg or any other billing program.
 
 More detail: [write-up](docs/writeup.md), [what was tuned](docs/tuning.md), [results record](docs/results.md).

@@ -44,9 +44,9 @@ bills were read once.
 
 **Synthetic GST invoices** (30 invoices, 112 lines, not tuned for): names 100%, quantity, rate and amount 89%.
 
-**Speed and cost.** On the M1 with other programs running: median 114 seconds a page and 0.5 pages a minute. A clean timing,
-cost per 1,000 pages, and full-precision and 8-bit accuracy on an NVIDIA GPU are **not yet measured**. The scripts and
-notebook to do so are in the repository.
+**Speed and cost** (Apple M1, 16 GB, 10 pages): median 98 seconds a page, slowest 300, 0.52 pages a minute, about Rs 160 per
+1,000 pages if the computer costs Rs 5 an hour. All 10 answers matched the accuracy run exactly. Full-precision and 8-bit
+accuracy, and speed on an NVIDIA GPU, are **not yet measured**. The notebook to do so is in the repository.
 
 ## Failures
 

@@ -45,7 +45,22 @@ quantity can reach stock.
 GST 99/112. All 12 lines that failed on quantity, rate and amount failed in our code: four receipts print one item over
 three lines, and we split each into three rows. We left this unfixed so that the score stays a first reading.
 
-## Speed so far
+## Speed and cost
 
-Apple M1, 16 GB, 4-bit, **with other programs using several processor cores**: 131 bills, median 1 minute 54 seconds,
-95th percentile 3 minutes 4 seconds, about 0.5 pages a minute. These are not clean speed figures.
+Apple M1, 16 GB, 4-bit, one page at a time, 10 practice bills read afresh on 25 December 2026
+(`eval/timing/mlx-4bit/dev.jsonl`). All 10 answers were identical to the accuracy run.
+
+| | All 10 pages | Without the interrupted page |
+|---|---|---|
+| Median response time | 98 s | 97 s |
+| Slowest page | 300 s | 123 s |
+| Pages a minute | 0.52 | 0.63 |
+| Cost per 1,000 pages at Rs 5 an hour | Rs 160 | Rs 132 |
+
+We quote the first column. During one page the Mac's load average reached 39, against 3 to 8 for the others, and that page
+took 300 s. The median time to the first token was 47 s.
+
+Rs 5 an hour is an assumption: a Rs 60,000 computer used 11 hours a day for three years, without electricity. Change it with
+`python benchmark.py --machine "Apple M1, 16 GB" --price-per-hour 5`.
+
+The 131 blind, GST and holdout bills, read while other programs were busy, took a median of 114 s.
