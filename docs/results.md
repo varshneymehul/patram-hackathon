@@ -64,3 +64,32 @@ Rs 5 an hour is an assumption: a Rs 60,000 computer used 11 hours a day for thre
 `python benchmark.py --machine "Apple M1, 16 GB" --price-per-hour 5`.
 
 The 131 blind, GST and holdout bills, read while other programs were busy, took a median of 114 s.
+
+## Full precision, 8-bit and 4-bit on one GPU
+
+Rented Apple M3 Max (30-core GPU, 36 GB), 25 December 2026. Weights: `bharatgenai/Patram1.5-7B` as published (bfloat16) and the
+community MLX 8-bit and 4-bit builds, all checked by SHA-256. Same frozen prompt, checks and cut-offs. Raw answers were
+committed (`69dbe29`) before they were scored. One shop's phone number in them was masked before publishing.
+
+| Blind bills | Full | 8-bit | 4-bit, M1 | 4-bit, M3 Max |
+|---|---|---|---|---|
+| Bills read | 68 | 68 | 68 | 44 |
+| Medicine lines right | 108/125 | 107/125 | 108/125 | 68/79 |
+| Batch | 50/54 | 49/54 | 45/54 | 34/42 |
+| Whole line | 46/55 | 44/55 | 42/55 | 31/42 |
+| Rows held | 94/166 | 95/166 | 107/166 | 74/109 |
+| Wrong rows past the gate, labelled bills | 4 | 4 | 1 | 1 |
+| Median page | 25.6 s | 22.8 s | 114 s | 17.5 s |
+| 95th percentile | 54 s | 46 s | 191 s | 34 s |
+| Pages a minute | 2.08 | 2.33 | 0.50 | 3.08 |
+| Rs per 1,000 pages at Rs 42.90 an hour | 345 | 307 | | 232 |
+
+- **The 4-bit run on the M3 Max is incomplete.** The rental ran out of credit after 44 bills. On those 44, full precision and both
+  4-bit runs scored 68/79, and 8-bit 67/79. The text matched the M1's exactly on 37 of 44 bills.
+- **Batch:** full precision was right on six batches that 4-bit missed, and wrong on one that 4-bit got.
+- **The gate is looser at higher precision.** Its cut-offs were chosen on 4-bit, and Patram is more confident at full precision.
+  Of the four rows that passed, three had a wrong amount, which stock does not store. The fourth was a soap read as "K2" and
+  labelled "KZ".
+- **Speeds come from the accuracy run,** not a separate timing run. Other models were downloading during part of the
+  full-precision run. The 4-bit figures cover the first 44 bills only.
+- Peak memory at full precision was 17.5 GB, measured on three practice bills.

@@ -22,7 +22,8 @@ What we changed:
   copy the table with its printed headers, it got every cell right on the bill where JSON had failed. Our code now maps
   the headers.
 
-The project page asks for a 20 GB GPU for full precision, so that run is not possible on this machine.
+The project page asks for a 20 GB GPU for full precision, so that run is not possible on this machine. It was done on
+a 36 GB M3 Max, with a peak of 17.5 GB. See [results](results.md).
 
 With Low Power Mode off but other programs still busy, 131 later bills took a median of 1 minute 54 seconds. See
 [results](results.md).

@@ -44,9 +44,20 @@ bills were read once.
 
 **Synthetic GST invoices** (30 invoices, 112 lines, not tuned for): names 100%, quantity, rate and amount 89%.
 
-**Speed and cost** (Apple M1, 16 GB, 10 pages): median 98 seconds a page, slowest 300, 0.52 pages a minute, about Rs 160 per
-1,000 pages if the computer costs Rs 5 an hour. All 10 answers matched the accuracy run exactly. Full-precision and 8-bit
-accuracy, and speed on an NVIDIA GPU, are **not yet measured**. The notebook to do so is in the repository.
+**What quantisation costs** (68 blind bills on one Apple M3 Max, 30-core GPU, 36 GB; same prompt and checks):
+
+| | Lines right | Batch | Whole line | Rows held | Got past gate | Median page | Pages/min | Rs per 1,000 |
+|---|---|---|---|---|---|---|---|---|
+| Full precision | 108/125 | 50/54 | 46/55 | 57% | 4 | 25.6 s | 2.1 | 345 |
+| 8-bit | 107/125 | 49/54 | 44/55 | 57% | 4 | 22.8 s | 2.3 | 307 |
+| 4-bit† | 108/125 | 45/54 | 42/55 | 64% | 1 | 17.5 s | 3.1 | 232 |
+
+Quantisation did not change the lines-right score, but 4-bit misread more batch numbers. With 54 batches this is a sign, not
+proof. The cut-offs were tuned on 4-bit. Three of the four rows that passed at full precision had a wrong amount, which stock
+does not store. †4-bit accuracy is from the M1. The rented server stopped after 44 bills; on those, both machines scored 68/79.
+
+**Speed and cost.** The table uses the Rs 42.90 an hour we paid, before GST. On a 16 GB M1: median 98 s, 0.52 pages a minute,
+about Rs 160 per 1,000 if the computer costs Rs 5 an hour. No NVIDIA GPU was tested.
 
 ## Failures
 
@@ -65,7 +76,7 @@ accuracy, and speed on an NVIDIA GPU, are **not yet measured**. The notebook to 
 ## Next steps
 
 1. Sit with chemists, watch them enter a bill, and learn whether holding this many rows saves them time.
-2. Measure full precision, 8-bit and 4-bit on one GPU.
+2. Tune the gate for full precision on practice bills, and measure an NVIDIA GPU.
 3. Hold fewer correct rows, for example by comparing a batch with earlier bills from the same distributor.
 4. Collect permitted bills from other cities and distributors, and read stacked receipts.
 5. Build an import for one billing program that chemists use.

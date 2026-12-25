@@ -33,11 +33,15 @@ price is work: 107 of all 166 blind rows (64%) were held, and many of those were
 **Speed on the M1:** median 98 seconds a page, 0.52 pages a minute, about Rs 160 per 1,000 pages if the computer costs Rs 5
 an hour ([how this was measured](docs/results.md#speed-and-cost)).
 
+**Quantisation:** on an Apple M3 Max, full precision got 108/125 blind lines right and 8-bit 107/125, against 108/125 for 4-bit.
+Full precision read more batch numbers correctly: 50/54 against 45/54. It took a median of 25.6 seconds a page, and 4-bit 17.5
+([details](docs/results.md#full-precision-8-bit-and-4-bit-on-one-gpu)).
+
 **Limits you should know**
 
 - Every pharmacy bill comes from one chemist in Surat. Expect lower accuracy elsewhere.
 - Batch, expiry and MRP labels were drafted by an AI assistant and are not yet confirmed by a person.
-- Full precision, 8-bit and NVIDIA GPUs have not been run, so the accuracy cost of quantisation is not known.
+- No NVIDIA GPU has been tested.
 - Not tested with Tally, Marg or any other billing program.
 
 More detail: [write-up](docs/writeup.md), [what was tuned](docs/tuning.md), [results record](docs/results.md).
@@ -47,6 +51,8 @@ More detail: [write-up](docs/writeup.md), [what was tuned](docs/tuning.md), [res
 Needs [uv](https://docs.astral.sh/uv/). No GPU, model or account: Patram's raw answers are in `eval/predictions`.
 
 ```sh
+git clone https://github.com/varshneymehul/patram-hackathon.git
+cd patram-hackathon
 uv sync
 uv run python scripts/fetch_data.py   # bills and OCR text, needed for the baseline
 uv run python evaluate.py
