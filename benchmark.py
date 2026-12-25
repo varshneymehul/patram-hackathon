@@ -18,9 +18,10 @@ from evaluate import LABELS, PREDICTIONS, ROOT, jsonl
 TIMING = ROOT / "eval" / "timing"
 
 
-def time_pages(backend_name: str, model: str | None, pages: int) -> str:
+def time_pages(backend_name: str, model: str | None, pages: int, label: str | None = None) -> str:
     """Accuracy runs share the machine with other work, so speed is measured separately."""
     backend = make_backend(backend_name, model)
+    backend.name = label or backend.name
     out_path = TIMING / backend.name / "dev.jsonl"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     saved = {r["id"]: r["text"] for r in jsonl(PREDICTIONS / backend.name / "dev.jsonl")}
@@ -44,10 +45,11 @@ def main() -> None:
     ap.add_argument("--run", help="only folders in eval/timing that start with this")
     ap.add_argument("--time", metavar="BACKEND", help="time this backend first: mlx, hf, hf-4bit, hf-8bit or api")
     ap.add_argument("--model")
+    ap.add_argument("--label", help="save under this name, to keep machines apart")
     ap.add_argument("--pages", type=int, default=10)
     args = ap.parse_args()
     if args.time:
-        args.run = time_pages(args.time, args.model, args.pages)
+        args.run = time_pages(args.time, args.model, args.pages, args.label)
     print(f"Machine: {args.machine}. Price assumed: Rs {args.price_per_hour:g} an hour. One page at a time.")
     for folder in sorted(p for p in TIMING.iterdir() if p.is_dir() and p.name.startswith(args.run or "")):
         runs = [r for f in sorted(folder.glob("*.jsonl")) for r in jsonl(f)]

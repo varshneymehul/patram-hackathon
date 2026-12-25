@@ -23,16 +23,17 @@ class MLXBackend:
         self.processor = patram_mlx.load_processor(self.path)
         eos = json.loads((self.path / "generation_config.json").read_text()).get("eos_token_id")
         self.eos = set(eos if isinstance(eos, list) else [eos])
-        self.name = f"mlx-{self.model.bits}bit"
+        self.name = f"mlx-{self.model.bits}bit" if self.model.bits else "mlx-full"
         self.progress = None  # called now and then with the text so far
 
     def _speed_up(self) -> None:
         """Two changes that gave the same text on the dev bills we compared, about a third faster per token on an M1."""
         import mlx.core as mx
         w = self.model.w
-        # M1 and M2 GPUs have no native bfloat16.
+        # M1 and M2 GPUs (families 13 and 14) have no native bfloat16. Later ones keep the weights as published.
+        old = mx.device_info()["architecture"].startswith(("applegpu_g13", "applegpu_g14"))
         for name in w:
-            if w[name].dtype == mx.bfloat16:
+            if old and w[name].dtype == mx.bfloat16:
                 w[name] = w[name].astype(mx.float16)
         # Only the last position is needed to pick the next token.
         linear = self.model.linear

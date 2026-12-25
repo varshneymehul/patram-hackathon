@@ -26,8 +26,9 @@ def jsonl(path: Path) -> list[dict]:
     return [json.loads(x) for x in path.read_text().splitlines() if x.strip()] if path.exists() else []
 
 
-def run(backend_name: str, split: str, model: str | None, limit: int | None) -> None:
+def run(backend_name: str, split: str, model: str | None, limit: int | None, label: str | None = None) -> None:
     backend = make_backend(backend_name, model)
+    backend.name = label or backend.name
     out_path = PREDICTIONS / backend.name / f"{split}.jsonl"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     done = {r["id"] for r in jsonl(out_path)}
@@ -108,10 +109,11 @@ def main() -> None:
     ap.add_argument("--model")
     ap.add_argument("--split", choices=["dev", "holdout", "blind", "gst"])
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--label", help="save under this name, to keep runs from different machines apart")
     ap.add_argument("--min-confidence", type=float, default=DEFAULT_MIN_CONFIDENCE)
     args = ap.parse_args()
     if args.run:
-        run(args.run, args.split or "dev", args.model, args.limit)
+        run(args.run, args.split or "dev", args.model, args.limit, args.label)
     folders = ["baseline-ocr-rules"] + sorted(p.name for p in PREDICTIONS.iterdir() if p.is_dir())
     for split in [args.split] if args.split else ["blind", "holdout", "dev", "gst"]:
         for folder in folders:
