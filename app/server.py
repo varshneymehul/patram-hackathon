@@ -237,6 +237,7 @@ def stock_csv() -> Response:
 
 def main() -> None:
     import uvicorn
+    medicine_list()  # about 2 s now; far slower once the model fills the memory
     uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("PORT", "8000")))
 
 
