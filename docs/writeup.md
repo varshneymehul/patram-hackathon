@@ -65,6 +65,7 @@ about Rs 160 per 1,000 if the computer costs Rs 5 an hour. No NVIDIA GPU was tes
   bills, 23 of the 34 held medicine lines were right. Most were held over doubt about the batch number. So Patram now reads doubtful
   rows again from an enlarged table and the app shows both readings. On practice bills the first was wrong in 7 of the 10 rows
   where they differed, but also in 4 of the 17 where they agreed, so a second look never adds a row to stock.
+  For doubted names it also offers similar names from a public list; the labelled name was offered for 22 of 53 test rows.
 - **Batch numbers are the weakest field.** The one wrong row that got through had lost a digit: `211211102` became
   `21121102`.
 - **Free quantity is not measured,** and doubt about it does not hold a row.

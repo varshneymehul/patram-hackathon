@@ -34,6 +34,9 @@ price is work: 107 of all 166 blind rows (64%) were held, and many of those were
 adds a row to stock by itself, because on practice bills both readings sometimes shared a mistake
 ([test results](docs/tuning.md#a-second-look-a-helper-not-a-gate)). The accuracy figures here do not include it.
 
+**Similar names:** when Patram doubts a medicine name, the app can offer up to three from a public list, with a spelling score.
+A person picks. Many brands are missing from the list ([test results](docs/tuning.md#name-suggestions-from-a-public-medicine-list)).
+
 **Speed on the M1:** median 98 seconds a page, 0.52 pages a minute, about Rs 160 per 1,000 pages if the computer costs Rs 5
 an hour ([how this was measured](docs/results.md#speed-and-cost)).
 
@@ -78,6 +81,7 @@ On an Apple silicon Mac with 16 GB:
 ```sh
 uv sync --extra mlx
 uv run python scripts/fetch_model.py mlx-4bit   # 4.5 GB
+uv run python scripts/fetch_medicines.py       # optional, 32 MB, for name suggestions
 uv run python -m app.server
 ```
 
@@ -106,4 +110,6 @@ Other software can use the same steps through a [local API](docs/api.md).
 Code: Apache 2.0. Pharmacy bills: `rajdeepsingh67/indian-pharmacy-invoices`, CC BY 4.0, from "Medical Bills Dataset" by
 dhruvasingh. Synthetic GST invoices: `Divya52/indian-gst-invoices`, CC BY 4.0. The line-scoring rule follows
 `dawasaathi/bills_eval.py`, Apache 2.0. No model was trained. Bill photos are not in this repository because they show
-phone, bank and tax numbers. The app uses the Geist typeface, SIL Open Font License 1.1 (`app/static/fonts/OFL.txt`).
+phone, bank and tax numbers. The optional medicine list is
+`junioralive/Indian-Medicine-Dataset`, MIT; we could not confirm where its data came from, and it is downloaded, not included.
+The app uses the Geist typeface, SIL Open Font License 1.1 (`app/static/fonts/OFL.txt`).

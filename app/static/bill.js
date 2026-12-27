@@ -74,6 +74,10 @@ function rowForm(l,done){
     try{await call(`/api/lines/${l.id}/${path}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(values?{values}:{})});fold.classList.add("gone");await pause(560);fold.remove();done()}
     catch(e){err.textContent=e.message;err.hidden=false;buttons.forEach(b=>b.disabled=false)}};
   const hints={},looks=el("p",{className:"looks",hidden:true});
+  const similar=el("div",{className:"similar",hidden:true});let offered="";
+  fold.suggest=list=>{const now=JSON.stringify(list||[]);if(now===offered||!list?.length)return;offered=now;similar.hidden=false;
+    similar.replaceChildren(el("span",{textContent:"Similar names on the medicine list. A close name can be a different medicine, so check the bill."}),
+      el("span",{className:"picks"},...list.map(m=>el("button",{type:"button",onclick:()=>{inputs.name.value=m.name.toUpperCase();inputs.name.dispatchEvent(new Event("input"))}},m.name,el("i",{textContent:`${Math.round(m.similarity*100)}% similar`})))))};
   fold.compare=(second,looking)=>{looks.hidden=!(second||looking);
     if(!second)return looks.replaceChildren(el("span",{className:"pulse"})," Patram is taking a second look");
     looks.textContent=second.differs.length?"Patram's two readings differ. Pick what is printed, or type it.":"Both of Patram's readings agree. Still compare them with the bill.";
@@ -83,7 +87,7 @@ function rowForm(l,done){
       inputs[k].addEventListener("input",mark);hints[k].append(...picks);mark()}};
   const buttons=[el("button",{type:"submit",className:"btn dark sm",textContent:"Add to stock"}),el("button",{type:"button",className:"btn sm",textContent:"Leave out",onclick:()=>act("reject")})];
   fold.append(el("div",{},el("form",{className:"box",onsubmit:e=>{e.preventDefault();act("confirm",{rate:r.rate,...Object.fromEntries(FIELDS.map(([k])=>[k,inputs[k].value]))})}},title,el("p",{className:"why",textContent:why}),looks,
-    el("div",{className:"form"},...FIELDS.map(([k,label,w])=>el("label",{className:w+(doubt(k)?" doubt":"")},label,inputs[k]=el("input",{value:value(r,k),autocomplete:"off"}),hints[k]=el("span",{className:"picks"})))),err,el("div",{className:"bar"},...buttons))));
+    el("div",{className:"form"},...FIELDS.map(([k,label,w])=>el("label",{className:w+(doubt(k)?" doubt":"")},label,inputs[k]=el("input",{value:value(r,k),autocomplete:"off"}),hints[k]=el("span",{className:"picks"}))).flatMap((n,i)=>i?[n]:[n,similar])),err,el("div",{className:"bar"},...buttons))));
   return fold}
 async function review(id,seconds){
   let b=await call(`/api/bills/${id}`);const waiting=b.lines.filter(l=>l.state==="WAITING");document.title=b.supplier||`Bill ${id}`;
@@ -95,7 +99,7 @@ async function review(id,seconds){
     passedGroup.hidden=!posted.length;passed.replaceChildren(...posted.map(l=>el("li",{},el("div",{},el("div",{textContent:l.name,style:"font-weight:500"}),el("div",{className:"soft small",textContent:`Batch ${l.batch}  ·  ${l.expiry.slice(5)}/${l.expiry.slice(0,4)}  ·  MRP ${l.mrp.toFixed(2)}  ·  ${plural(l.strips,"strip")}`})),el("span",{className:"tag",textContent:l.posted_by==="person"?"Checked by you":"Passed"}))))};
   const done=async()=>{b=await call(`/api/bills/${id}`);if(!b.lines.some(l=>l.state==="WAITING"))return finish(b);paint();say("Saved.")};
   const cards=new Map(waiting.map(l=>[l.id,rowForm(l,done)]));forms.append(...cards.values());
-  const compare=()=>b.lines.forEach(l=>{if(l.state==="WAITING")cards.get(l.id)?.compare(l.as_read.second,b.looking_again)});compare();
+  const compare=()=>b.lines.forEach(l=>{if(l.state==="WAITING"){const c=cards.get(l.id);c?.compare(l.as_read.second,b.looking_again);c?.suggest(l.suggestions)}});compare();
   show(alert,...b.warnings.map(w=>el("p",{className:"box small",textContent:w})),group("Needs checking",forms),passedGroup,group("Bill",el("div",{className:"box"},facts(b,seconds))));paint();
   go("Finish later →",()=>location.href="/");
   (async()=>{while(b.looking_again){await pause(1500);try{b=await call(`/api/bills/${id}`)}catch{continue}compare();if(!b.looking_again)say("The second look is finished.")}})()}

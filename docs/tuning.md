@@ -50,3 +50,16 @@ One sideways bill was not re-read and counts as not cleared.
 After seeing these results we kept it as a helper. Where the two readings differed, the first was wrong in 7 of 10 rows, so
 the app shows both and a person picks. Where they agree the row still waits. `python evaluate.py --split dev` prints these
 counts for the enlarged crop from the saved answers in `eval/second-look/`. The CLAHE answers were not kept.
+
+## Name suggestions from a public medicine list
+
+When Patram doubts a name, the app offers up to three similar names from the
+[Indian Medicine Dataset](https://github.com/junioralive/Indian-Medicine-Dataset) (about 254,000 entries) with a spelling
+score. A person picks one or ignores them. Matches under 0.7, another strength, or another form are not offered.
+
+On the 53 doubted names in the 101 blind and holdout bills, the labelled name was among the suggestions for 22, only other
+names were offered for 17, and nothing for 14. Many brands on these bills are not on the list, so a high score does not mean
+the name is right. The 0.7 limit came from practice bills. The form rule was added after looking at suggestions on all the
+bills, so this is not an unseen test. A second public list (`dmedhi/indian-medicines`, 11,825 entries) held fewer of the names.
+`python evaluate.py` prints the counts once `python scripts/fetch_medicines.py` has run. The published accuracy does not use
+suggestions.

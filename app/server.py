@@ -25,6 +25,7 @@ from billreader.backends.base import make_backend
 from billreader.backends.replay import UnknownPhoto
 from billreader.export import table_csv
 from billreader.images import BadImage, load_image
+from billreader.medicines import medicine_list
 from billreader.reader import read_bill
 from billreader.second_look import compare, look_again, wanted
 from billreader.stock import BadValue, Duplicate, Stock
@@ -173,9 +174,14 @@ def bills() -> list[dict]:
 def bill(bill_id: int) -> dict:
     try:
         looking = bill_id in _looking  # before the rows, so that a finished look is never reported without its result
-        return {**stock().bill(bill_id), "looking_again": looking}
+        found = stock().bill(bill_id)
     except KeyError as e:
         raise HTTPException(404, "No such bill.") from e
+    for line in found["lines"]:
+        read, second = line["as_read"], line["as_read"].get("second") or {}
+        if line["state"] == "WAITING" and ("name" in read["unsure"] or "name" in second.get("differs", [])) and medicine_list():
+            line["suggestions"] = medicine_list().suggest(read["name"], second.get("name", ""))
+    return {**found, "looking_again": looking}
 
 
 @app.get("/api/bills/{bill_id}/photo")

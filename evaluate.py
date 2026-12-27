@@ -8,11 +8,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from billreader.backends.base import Output, make_backend
 from billreader.baseline import read_text
 from billreader.checks import DEFAULT_MIN_CONFIDENCE, check_bill
+from billreader.medicines import medicine_list, split_name
 from billreader.reader import PROMPT, bill_from_output, read_bill
 from billreader.second_look import FIELDS, compare, parse_table
 from billreader.scoring import score_bill, score_gst, summarise, wilson
@@ -120,6 +122,29 @@ def report_second_look() -> None:
         print(f"  {words:<16} {counts[agree, False] + counts[agree, True]:>3} rows, first reading wrong in {counts[agree, True]}")
 
 
+def report_suggestions(split: str) -> None:
+    """Rows whose name Patram doubted: is the labelled medicine among the names the app would suggest?"""
+    medicines = medicine_list()
+    if medicines is None:
+        return
+    def spelt(name):
+        return "".join(split_name(name, reading=True)[0])
+    labels = {r["id"]: [b["brand"] for b in r["required"]] + r.get("optional", []) for r in jsonl(LABELS / f"public_{split}.jsonl")}
+    n = {True: [0, 0, 0], False: [0, 0, 0]}  # by whether the reading was right: rows, right name offered, only others offered
+    for bill_id, bill in load_bills("mlx-4bit", split, DEFAULT_MIN_CONFIDENCE).items():
+        for row in bill.rows:
+            if row.status == "CHECK" and "name" in row.unsure:
+                offered = {spelt(s["name"]) for s in medicines.suggest(row.name)}
+                label = max(map(spelt, labels[bill_id]), key=lambda b: SequenceMatcher(None, b, spelt(row.name)).ratio())
+                count = n[spelt(row.name) == label]
+                count[0] += 1
+                count[1] += label in offered
+                count[2] += bool(offered) and label not in offered
+    print(f"\n=== Name suggestions on {split}: rows whose name Patram doubted")
+    for right, words in ((False, "Name not as labelled"), (True, "Name as labelled")):
+        print(f"  {words:<21} {n[right][0]:>3} rows, labelled name offered in {n[right][1]}, only other names in {n[right][2]}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", metavar="BACKEND", help="mlx, hf, hf-4bit, hf-8bit or api")
@@ -135,6 +160,9 @@ def main() -> None:
     for split in [args.split] if args.split else ["blind", "holdout", "dev", "gst"]:
         for folder in folders:
             (report_gst if split == "gst" else report)(folder, split, args.min_confidence)
+    for split in [args.split] if args.split else ["blind", "holdout", "dev"]:
+        if split != "gst":
+            report_suggestions(split)
     if args.split in (None, "dev"):
         report_second_look()
 
