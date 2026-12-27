@@ -127,9 +127,15 @@ class Stock:
         found = self._all("SELECT id,supplier,invoice_no,date,total,warnings,added_at FROM bills WHERE id=?", bill_id)
         if not found:
             raise KeyError(bill_id)
-        lines = self._all("SELECT l.id,l.position,l.as_read,l.reasons,l.state,m.posted_by FROM lines l LEFT JOIN movements m "
+        lines = self._all("SELECT l.id,l.position,l.as_read,l.reasons,l.state,m.posted_by,m.name,m.batch,m.expiry,m.mrp,m.strips FROM lines l LEFT JOIN movements m "
                           "ON m.line_id=l.id WHERE l.bill_id=? ORDER BY l.position", bill_id)
         return {**found[0], "warnings": json.loads(found[0]["warnings"]), "lines": [self._line(x) for x in lines]}
+
+    def bills(self) -> list[dict]:
+        """Every bill, newest first, with how many of its rows are in stock, waiting or left out."""
+        return self._all("SELECT b.id,b.supplier,b.invoice_no,b.date,b.total,b.added_at,SUM(l.state='POSTED') AS posted,"
+                         "SUM(l.state='WAITING') AS waiting,SUM(l.state='REJECTED') AS rejected FROM bills b "
+                         "JOIN lines l ON l.bill_id=b.id GROUP BY b.id ORDER BY b.id DESC")
 
     def waiting(self) -> list[dict]:
         rows = self._all("SELECT l.id,l.position,l.as_read,l.reasons,l.state,b.id AS bill_id,b.supplier,b.invoice_no,b.date FROM lines l "

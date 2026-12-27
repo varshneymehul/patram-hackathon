@@ -91,3 +91,9 @@ def test_other_websites_are_refused(client):
 
 def test_home(client):
     assert "Add a bill" in client.get("/").text
+
+
+def test_pages_and_their_files_load(client):
+    for path in ("/", "/add", "/bills/1", "/static/app.css", "/static/bill.js", "/static/fonts/geist.woff2"):
+        assert client.get(path).status_code == 200, path
+    assert client.get("/api/bills").json() == []

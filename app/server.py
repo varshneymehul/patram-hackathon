@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from billreader.backends.base import make_backend
@@ -26,9 +27,11 @@ from billreader.images import BadImage, load_image
 from billreader.reader import read_bill
 from billreader.stock import BadValue, Duplicate, Stock
 
+STATIC = Path(__file__).parent / "static"
 MAX_BYTES = 15 * 1024 * 1024
 LOCAL = {"127.0.0.1", "localhost"}
 app = FastAPI(title="Bill reader", description="Turns chemist purchase bills into stock.")
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
 # One worker: the model fits in memory once, and MLX must be used from the thread that loaded it.
 _worker = ThreadPoolExecutor(max_workers=1)
 _lock = threading.Lock()
@@ -97,7 +100,14 @@ def _process(job: dict, data: bytes, allow_same_number: bool) -> None:
 
 @app.get("/", include_in_schema=False)
 def home() -> FileResponse:
-    return FileResponse(Path(__file__).parent / "static" / "index.html")
+    return FileResponse(STATIC / "index.html")
+
+
+@app.get("/add", include_in_schema=False)
+@app.get("/bills/{bill_id}", include_in_schema=False)
+def bill_page(bill_id: int | None = None) -> FileResponse:
+    """The same page adds a new bill and reviews one that was read earlier."""
+    return FileResponse(STATIC / "bill.html")
 
 
 @app.get("/api/mode")
@@ -130,6 +140,11 @@ def job(job: int) -> dict:
     if job not in _jobs:
         raise HTTPException(404, "No such job.")
     return dict(_jobs[job])
+
+
+@app.get("/api/bills")
+def bills() -> list[dict]:
+    return stock().bills()
 
 
 @app.get("/api/bills/{bill_id}")

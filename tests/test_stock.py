@@ -86,3 +86,11 @@ def test_unreadable_numbers_are_refused(bad):
     from billreader.stock import _clean
     with pytest.raises(BadValue):
         _clean({"name": "A", "batch": "B1", "expiry": "08/27", "qty": 2, "free": None, "mrp": 10, "rate": 5, **bad})
+
+
+def test_bill_list_counts_rows_and_bill_shows_corrected_values(stock):
+    bill_id = stock.add_bill(make(), b"p1")
+    assert [(b["id"], b["posted"], b["waiting"]) for b in stock.bills()] == [(bill_id, 1, 1)]
+    stock.confirm(stock.waiting()[0]["id"], {**FIXED, "mrp": "90"})
+    line = stock.bill(bill_id)["lines"][1]
+    assert (line["as_read"]["mrp"], line["mrp"], line["posted_by"]) == (82.85, 90, "person")
