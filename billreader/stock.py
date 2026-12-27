@@ -118,6 +118,14 @@ class Stock:
                 raise KeyError(line_id)
             self._move(db, line_id, clean, "person")
 
+    def add_second_look(self, bill_id: int, read) -> None:
+        """Keep a second reading beside each waiting row, for a person to compare. `read` maps rows to readings."""
+        with self._transaction() as db:
+            rows = db.execute("SELECT id,as_read,state FROM lines WHERE bill_id=? ORDER BY position", (bill_id,)).fetchall()
+            for row, second in zip(rows, read([json.loads(r["as_read"]) for r in rows])):
+                if second and row["state"] == "WAITING":
+                    db.execute("UPDATE lines SET as_read=? WHERE id=?", (json.dumps({**json.loads(row["as_read"]), "second": second}), row["id"]))
+
     def reject(self, line_id: int) -> None:
         with self._transaction() as db:
             if db.execute("UPDATE lines SET state='REJECTED' WHERE id=? AND state='WAITING'", (line_id,)).rowcount != 1:

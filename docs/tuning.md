@@ -31,7 +31,7 @@ Names use the lower of 0.6 and the cut-off. Known weak spots:
 - Public rule on dev after tuning: 51 of 55 lines. One missed line (bill-28) has no accepted amount in its label, and
   another (bill-47) has a label that leaves out the net amount we report. The labels were not changed.
 
-## Tried and dropped: a second look
+## A second look: a helper, not a gate
 
 We tested whether Patram could clear its own doubts. For the 28 dev rows held only because Patram was unsure, it read the
 table again from a 2x enlarged crop, without being told its first answer. A row would pass if name, batch and expiry
@@ -43,6 +43,10 @@ An AI assistant read the correct values from the enlarged bills before seeing th
 | Enlarged crop | 13 of 16 | 4 of 12 | 66 s |
 | Enlarged crop with CLAHE contrast | 13 of 16 | 4 of 12 | 65 s |
 
-It failed, so it is not in the app: Patram repeated some mistakes, such as `FOLIHAR` for `FOLIHAIR`. Two of the four were
+It failed as a gate, so a second look never posts a row: Patram repeated some mistakes, such as `FOLIHAR` for `FOLIHAIR`. Two of the four were
 handwritten notes read as part of the name. CLAHE changed Patram's confidence but not one character of its answers.
-One sideways bill was not re-read and counts as not cleared. This was a one-off test; `evaluate.py` does not reproduce it.
+One sideways bill was not re-read and counts as not cleared.
+
+After seeing these results we kept it as a helper. Where the two readings differed, the first was wrong in 7 of 10 rows, so
+the app shows both and a person picks. Where they agree the row still waits. `python evaluate.py --split dev` prints these
+counts for the enlarged crop from the saved answers in `eval/second-look/`. The CLAHE answers were not kept.

@@ -14,6 +14,7 @@ from billreader.backends.base import Output, make_backend
 from billreader.baseline import read_text
 from billreader.checks import DEFAULT_MIN_CONFIDENCE, check_bill
 from billreader.reader import PROMPT, bill_from_output, read_bill
+from billreader.second_look import FIELDS, compare, parse_table
 from billreader.scoring import score_bill, score_gst, summarise, wilson
 
 ROOT = Path(__file__).resolve().parent
@@ -103,6 +104,22 @@ def report_gst(folder: str, split: str, min_confidence: float) -> None:
     print(f"  lines invented {sum(s['invented'] for s in scored)}")
 
 
+def report_second_look() -> None:
+    """Practice rows held only for doubt: what would a second reading have settled? The app only shows it to a person."""
+    saved = {r["id"]: r for r in jsonl(ROOT / "eval" / "second-look" / "dev.jsonl")}
+    wrong = {tuple(r) for r in json.loads((ROOT / "eval" / "second-look" / "wrong_first_readings.json").read_text())}
+    counts = {(agree, bad): 0 for agree in (True, False, None) for bad in (True, False)}
+    for bill_id, bill in load_bills("mlx-4bit", "dev", DEFAULT_MIN_CONFIDENCE).items():
+        first = [{**{f: getattr(r, f, "") for f in FIELDS}, "expiry": r.expiry_text} for r in bill.rows]
+        second = compare(first, parse_table(saved[bill_id]["text"])) if bill_id in saved else [None] * len(first)
+        for n, (row, look) in enumerate(zip(bill.rows, second), 1):
+            if row.status == "CHECK" and len(row.reasons) == 1 and row.unsure:
+                counts[None if look is None else not look["differs"], (bill_id, n) in wrong] += 1
+    print(f"\n=== Second look on dev: {sum(counts.values())} rows held only because Patram was unsure")
+    for agree, words in ((True, "Readings agree"), (False, "Readings differ"), (None, "Not read again")):
+        print(f"  {words:<16} {counts[agree, False] + counts[agree, True]:>3} rows, first reading wrong in {counts[agree, True]}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", metavar="BACKEND", help="mlx, hf, hf-4bit, hf-8bit or api")
@@ -118,6 +135,8 @@ def main() -> None:
     for split in [args.split] if args.split else ["blind", "holdout", "dev", "gst"]:
         for folder in folders:
             (report_gst if split == "gst" else report)(folder, split, args.min_confidence)
+    if args.split in (None, "dev"):
+        report_second_look()
 
 
 if __name__ == "__main__":

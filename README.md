@@ -30,6 +30,10 @@ The published models were given OCR text. Patram was given the photo, so this co
 **The gate:** on those 34 bills, 16 rows were wrong or invented and 1 got past it (a batch number missing one digit). The
 price is work: 107 of all 166 blind rows (64%) were held, and many of those were right.
 
+**Second look:** Patram reads doubtful rows again from an enlarged table, and the app shows a person both readings. It never
+adds a row to stock by itself, because on practice bills both readings sometimes shared a mistake
+([test results](docs/tuning.md#a-second-look-a-helper-not-a-gate)). The accuracy figures here do not include it.
+
 **Speed on the M1:** median 98 seconds a page, 0.52 pages a minute, about Rs 160 per 1,000 pages if the computer costs Rs 5
 an hour ([how this was measured](docs/results.md#speed-and-cost)).
 
@@ -102,4 +106,4 @@ Other software can use the same steps through a [local API](docs/api.md).
 Code: Apache 2.0. Pharmacy bills: `rajdeepsingh67/indian-pharmacy-invoices`, CC BY 4.0, from "Medical Bills Dataset" by
 dhruvasingh. Synthetic GST invoices: `Divya52/indian-gst-invoices`, CC BY 4.0. The line-scoring rule follows
 `dawasaathi/bills_eval.py`, Apache 2.0. No model was trained. Bill photos are not in this repository because they show
-phone, bank and tax numbers.
+phone, bank and tax numbers. The app uses the Geist typeface, SIL Open Font License 1.1 (`app/static/fonts/OFL.txt`).

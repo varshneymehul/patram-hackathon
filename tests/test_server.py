@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import server
+from billreader import second_look
 from billreader.backends.base import Output
 
 ANSWER = """Supplier: ABC
@@ -97,3 +98,50 @@ def test_pages_and_their_files_load(client):
     for path in ("/", "/add", "/bills/1", "/static/app.css", "/static/bill.js", "/static/fonts/geist.woff2"):
         assert client.get(path).status_code == 200, path
     assert client.get("/api/bills").json() == []
+
+
+SECOND = "| Product | Batch | Expiry |\n|---|---|---|\n| GOOD TAB | ZZ | 01/24 |\n| BAD TAB | %s | 01/24 |"
+
+
+class Doubting(Fake):
+    second = SECOND % "B8"
+
+    def generate(self, image, prompt):
+        if prompt == second_look.PROMPT:
+            if isinstance(self.second, Exception):
+                raise self.second
+            return Output(self.second, 1.0)
+        at = ANSWER.index("B2")
+        return Output(ANSWER, 1.0, token_probs=[(at, 1.0), (at + 2, .4), (len(ANSWER), 1.0)])
+
+
+def settled(client, bill_id):
+    for _ in range(200):
+        bill = client.get(f"/api/bills/{bill_id}").json()
+        if not bill["looking_again"]:
+            return bill
+        time.sleep(0.02)
+    raise AssertionError("second look did not finish")
+
+
+@pytest.mark.parametrize("batch,differs", [("B8", ["batch"]), ("B2", [])])
+def test_second_look_is_shown_but_never_posts_or_changes_a_row(client, monkeypatch, batch, differs):
+    backend = Doubting()
+    backend.second = SECOND % batch
+    monkeypatch.setattr(server, "_backend", backend)
+    good, bad = settled(client, send(client, png())["bill_id"])["lines"]
+    assert bad["state"] == "WAITING" and bad["as_read"]["batch"] == "B2" and bad["as_read"]["second"]["differs"] == differs
+    assert good["state"] == "POSTED" and good["batch"] == "B1" and "second" not in good["as_read"]
+
+
+def test_failed_second_look_leaves_the_bill_usable(client, monkeypatch):
+    backend = Doubting()
+    backend.second = RuntimeError("out of memory")
+    monkeypatch.setattr(server, "_backend", backend)
+    done = send(client, png())
+    assert done["stage"] == "done"
+    assert "second" not in settled(client, done["bill_id"])["lines"][1]["as_read"]
+
+
+def test_no_second_look_when_patram_was_sure(client):
+    assert not settled(client, send(client, png())["bill_id"])["lines"][1]["as_read"].get("second")

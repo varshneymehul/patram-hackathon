@@ -8,7 +8,7 @@ them in editing. If you use replay mode or speed up the reading, leave the on-sc
 | 0:00 | A paper bill, close on batch and expiry | "Every strip a chemist buys arrives on a paper bill. Someone types in the batch, expiry and MRP. One wrong digit, and an expired strip is hard to find." |
 | 0:20 | The dashboard, empty | "Bill scanners exist. We checked five vendors' sites, and none said how often they are wrong. Ours does." |
 | 0:32 | Click "Add a bill", drop the photo; Patram's table fills in on the right | "Patram 1.5 is reading the photo on an ordinary 16 GB Mac. Nothing leaves this computer. The video is sped up; this bill took about 100 seconds." |
-| 0:55 | The check screen, with the doubtful MRP in yellow | "The checks run next. This MRP was read as 87.03. The app says that does not fit the rate, but 87.00 would. So it does not enter stock." |
+| 0:55 | The check screen, with the doubtful MRP in yellow | "The checks run next. This MRP was read as 87.03. The app says that does not fit the rate, but 87.00 would. So it does not enter stock. For doubtful rows Patram looks again, closer, and shows me both readings: NTAS17, or NTA517." |
 | 1:15 | Correct it to 87.00 and add it | "I look at the bill, correct it, and it posts." |
 | 1:28 | The dashboard: stock, expiry labels, a medicine linking back to its bill | "Stock updates by batch, and each entry links back to its bill." |
 | 1:40 | Add the same photo again; it is refused | "The same bill cannot be counted twice." |

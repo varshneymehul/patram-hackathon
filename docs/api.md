@@ -9,6 +9,7 @@ Interactive documentation: `http://127.0.0.1:8000/docs`.
 | Follow it | `GET /api/jobs/1` until `stage` is `done` (gives `bill_id`) or `failed` (gives `error`) |
 | See what happened to each row | `GET /api/bills/{bill_id}`: rows are `POSTED`, `WAITING` or `REJECTED`, with reasons |
 | All bills, newest first | `GET /api/bills`: how many rows of each are posted, waiting or rejected |
+| Patram's second reading of doubtful rows | `GET /api/bills/{bill_id}`: poll while `looking_again` is true, then see `as_read.second` on waiting rows. `differs` lists the fields to compare; it never posts a row |
 | Rows a person must check | `GET /api/waiting` |
 | Post a checked row | `POST /api/lines/{id}/confirm` with `{"values": {"name", "batch", "expiry", "qty", "free", "mrp", "rate"}}` |
 | Leave a row out | `POST /api/lines/{id}/reject` |

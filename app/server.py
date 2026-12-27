@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import io
 import itertools
+import logging
 import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -25,6 +26,7 @@ from billreader.backends.replay import UnknownPhoto
 from billreader.export import table_csv
 from billreader.images import BadImage, load_image
 from billreader.reader import read_bill
+from billreader.second_look import compare, look_again, wanted
 from billreader.stock import BadValue, Duplicate, Stock
 
 STATIC = Path(__file__).parent / "static"
@@ -37,6 +39,7 @@ _worker = ThreadPoolExecutor(max_workers=1)
 _lock = threading.Lock()
 _backend = _stock = None
 _jobs: dict[int, dict] = {}
+_looking: set[int] = set()  # bills that Patram is reading a second time
 _numbers = itertools.count(1)
 
 
@@ -86,7 +89,12 @@ def _process(job: dict, data: bytes, allow_same_number: bool) -> None:
         saved.write_bytes(data)
         bill_id = stock().add_bill(bill, data, allow_same_number)
         saved.replace(saved.with_name(str(bill_id)))
+        doubtful = any(wanted(ln["as_read"]) for ln in stock().bill(bill_id)["lines"] if ln["state"] == "WAITING")
+        if doubtful:
+            _looking.add(bill_id)
         job.update(stage="done", bill_id=bill_id)
+        if doubtful:
+            _second_look(bill_id, data, backend)
     except Duplicate as e:
         job.update(stage="failed", error=str(e), duplicate_of=e.bill_id)
     except (BadImage, UnknownPhoto) as e:
@@ -96,6 +104,20 @@ def _process(job: dict, data: bytes, allow_same_number: bool) -> None:
     except Exception:
         job.update(stage="failed", error="The reader stopped unexpectedly. Nothing was posted.")
         raise
+
+
+def _second_look(bill_id: int, data: bytes, backend) -> None:
+    """The bill is already saved and usable, so a failure here only means there is nothing to compare."""
+    try:
+        backend.progress = None
+        second = look_again(io.BytesIO(data), backend)
+        stock().add_second_look(bill_id, lambda first: compare(first, second))
+    except UnknownPhoto:
+        pass
+    except Exception:
+        logging.getLogger("uvicorn.error").exception("The second look at bill %s failed.", bill_id)
+    finally:
+        _looking.discard(bill_id)
 
 
 @app.get("/", include_in_schema=False)
@@ -150,7 +172,8 @@ def bills() -> list[dict]:
 @app.get("/api/bills/{bill_id}")
 def bill(bill_id: int) -> dict:
     try:
-        return stock().bill(bill_id)
+        looking = bill_id in _looking  # before the rows, so that a finished look is never reported without its result
+        return {**stock().bill(bill_id), "looking_again": looking}
     except KeyError as e:
         raise HTTPException(404, "No such bill.") from e
 

@@ -62,8 +62,9 @@ about Rs 160 per 1,000 if the computer costs Rs 5 an hour. No NVIDIA GPU was tes
 ## Failures
 
 - **Too many rows are held.** 107 of 166 blind rows (64%) waited for a person, and many were right. On the 34 fully labelled
-  bills, 23 of the 34 held medicine lines were right. Most were held over doubt about the batch number. Asking Patram to
-  look again at an enlarged table cleared 13 of 16 right practice rows but also 4 of 12 wrong ones, so we left it out.
+  bills, 23 of the 34 held medicine lines were right. Most were held over doubt about the batch number. So Patram now reads doubtful
+  rows again from an enlarged table and the app shows both readings. On practice bills the first was wrong in 7 of the 10 rows
+  where they differed, but also in 4 of the 17 where they agreed, so a second look never adds a row to stock.
 - **Batch numbers are the weakest field.** The one wrong row that got through had lost a digit: `211211102` became
   `21121102`.
 - **Free quantity is not measured,** and doubt about it does not hold a row.

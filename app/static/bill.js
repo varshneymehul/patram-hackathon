@@ -73,9 +73,17 @@ function rowForm(l,done){
   const fold=el("div",{className:"fold"}),act=async(path,values)=>{buttons.forEach(b=>b.disabled=true);
     try{await call(`/api/lines/${l.id}/${path}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(values?{values}:{})});fold.classList.add("gone");await pause(560);fold.remove();done()}
     catch(e){err.textContent=e.message;err.hidden=false;buttons.forEach(b=>b.disabled=false)}};
+  const hints={},looks=el("p",{className:"looks",hidden:true});
+  fold.compare=(second,looking)=>{looks.hidden=!(second||looking);
+    if(!second)return looks.replaceChildren(el("span",{className:"pulse"})," Patram is taking a second look");
+    looks.textContent=second.differs.length?"Patram's two readings differ. Pick what is printed, or type it.":"Both of Patram's readings agree. Still compare them with the bill.";
+    for(const k of second.differs){const first=String(value(r,k)),other=second[k];if(hints[k]?.childNodes.length)continue;inputs[k].parentNode.classList.add("doubt");
+      const picks=[first,other].map((v,i)=>el("button",{type:"button",textContent:v||"unclear",disabled:!v,title:i?"Second reading":"First reading",onclick:()=>{inputs[k].value=v;mark()}}));
+      const mark=()=>picks.forEach((p,i)=>p.setAttribute("aria-pressed",!!p.textContent&&!p.disabled&&inputs[k].value===[first,other][i]));
+      inputs[k].addEventListener("input",mark);hints[k].append(...picks);mark()}};
   const buttons=[el("button",{type:"submit",className:"btn dark sm",textContent:"Add to stock"}),el("button",{type:"button",className:"btn sm",textContent:"Leave out",onclick:()=>act("reject")})];
-  fold.append(el("div",{},el("form",{className:"box",onsubmit:e=>{e.preventDefault();act("confirm",{rate:r.rate,...Object.fromEntries(FIELDS.map(([k])=>[k,inputs[k].value]))})}},title,el("p",{className:"why",textContent:why}),
-    el("div",{className:"form"},...FIELDS.map(([k,label,w])=>el("label",{className:w+(doubt(k)?" doubt":"")},label,inputs[k]=el("input",{value:value(r,k),autocomplete:"off"})))),err,el("div",{className:"bar"},...buttons))));
+  fold.append(el("div",{},el("form",{className:"box",onsubmit:e=>{e.preventDefault();act("confirm",{rate:r.rate,...Object.fromEntries(FIELDS.map(([k])=>[k,inputs[k].value]))})}},title,el("p",{className:"why",textContent:why}),looks,
+    el("div",{className:"form"},...FIELDS.map(([k,label,w])=>el("label",{className:w+(doubt(k)?" doubt":"")},label,inputs[k]=el("input",{value:value(r,k),autocomplete:"off"}),hints[k]=el("span",{className:"picks"})))),err,el("div",{className:"bar"},...buttons))));
   return fold}
 async function review(id,seconds){
   let b=await call(`/api/bills/${id}`);const waiting=b.lines.filter(l=>l.state==="WAITING");document.title=b.supplier||`Bill ${id}`;
@@ -86,9 +94,11 @@ async function review(id,seconds){
     focusText(alert.firstChild,`${plural(left,"row needs","rows need")} a look`);alert.lastChild.textContent="Compare the yellow fields with the bill, then add or leave out each row.";
     passedGroup.hidden=!posted.length;passed.replaceChildren(...posted.map(l=>el("li",{},el("div",{},el("div",{textContent:l.name,style:"font-weight:500"}),el("div",{className:"soft small",textContent:`Batch ${l.batch}  ·  ${l.expiry.slice(5)}/${l.expiry.slice(0,4)}  ·  MRP ${l.mrp.toFixed(2)}  ·  ${plural(l.strips,"strip")}`})),el("span",{className:"tag",textContent:l.posted_by==="person"?"Checked by you":"Passed"}))))};
   const done=async()=>{b=await call(`/api/bills/${id}`);if(!b.lines.some(l=>l.state==="WAITING"))return finish(b);paint();say("Saved.")};
-  forms.append(...waiting.map(l=>rowForm(l,done)));
+  const cards=new Map(waiting.map(l=>[l.id,rowForm(l,done)]));forms.append(...cards.values());
+  const compare=()=>b.lines.forEach(l=>{if(l.state==="WAITING")cards.get(l.id)?.compare(l.as_read.second,b.looking_again)});compare();
   show(alert,...b.warnings.map(w=>el("p",{className:"box small",textContent:w})),group("Needs checking",forms),passedGroup,group("Bill",el("div",{className:"box"},facts(b,seconds))));paint();
-  go("Finish later →",()=>location.href="/")}
+  go("Finish later →",()=>location.href="/");
+  (async()=>{while(b.looking_again){await pause(1500);try{b=await call(`/api/bills/${id}`)}catch{continue}compare();if(!b.looking_again)say("The second look is finished.")}})()}
 const facts=(b,s)=>el("dl",{className:"pair"},...[["Supplier",b.supplier],["Invoice no",b.invoice_no],["Date",b.date],["Total",b.total?.toFixed(2)],...(s?[["Patram's reading time",`${s} s`]]:[])].map(([k,v])=>el("div",{},el("dt",{textContent:k}),el("dd",{textContent:v||"Not read"}))));
 
 /* 4. Stock */
