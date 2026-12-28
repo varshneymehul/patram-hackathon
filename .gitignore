@@ -3,7 +3,15 @@ __pycache__/
 *.pyc
 .pytest_cache/
 models/
-data/
 *.safetensors
 .env
 .DS_Store
+
+# Only the two datasets that are safe to share are committed. Pharmacy bill photos show shops' phone, bank and tax
+# numbers, so scripts/fetch_data.py downloads them. The app's own stock and photos also live in data/.
+data/*
+!data/README.md
+!data/medicines/
+!data/bills/
+data/bills/*
+!data/bills/gst/

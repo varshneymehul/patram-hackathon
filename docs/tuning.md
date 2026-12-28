@@ -61,5 +61,5 @@ On the 53 doubted names in the 101 blind and holdout bills, the labelled name wa
 names were offered for 17, and nothing for 14. Many brands on these bills are not on the list, so a high score does not mean
 the name is right. The 0.7 limit came from practice bills. The form rule was added after looking at suggestions on all the
 bills, so this is not an unseen test. A second public list (`dmedhi/indian-medicines`, 11,825 entries) held fewer of the names.
-`python evaluate.py` prints the counts once `python scripts/fetch_medicines.py` has run. The published accuracy does not use
+`python evaluate.py` prints the counts. The published accuracy does not use
 suggestions.
